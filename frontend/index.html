@@ -728,7 +728,7 @@
             <input type="text" id="filtro-dn-txt" placeholder="🔍 Buscar protocolo, tipo, filial..." oninput="renderDenuncias()"/>
             <select id="filtro-dn-categoria" onchange="renderDenuncias()">
               <option value="">Todas as categorias</option>
-              <option>Assédio moral</option><option>Fraude ou desvio de valores</option>
+              <option>Assédio moral</option><option>Assédio sexual</option><option>Discriminação</option><option>Fraude ou desvio de valores</option>
               <option>Irregularidades trabalhistas</option><option>Conduta antiética</option>
               <option>Corrupção</option><option>Segurança</option><option>Outros</option>
             </select>
@@ -1024,6 +1024,7 @@
             <select id="rel-cat" onchange="renderRelatorios()">
               <option value="">Todas as Categorias</option>
               <option>Assédio moral</option>
+              <option>Assédio sexual</option>
               <option>Irregularidades trabalhistas</option>
               <option>Conduta antiética</option>
               <option>Fraude ou desvio de valores</option>
@@ -1470,7 +1471,7 @@
       <div class="field"><label>Data de Recebimento *</label><input type="date" id="f-dn-data"/></div>
       <div class="field"><label>Protocolo <span style="font-size:.72rem;color:var(--text-muted);font-weight:400">(deixe em branco para gerar automaticamente)</span></label><input type="text" id="f-dn-proto" placeholder="Ex: DN-2026-110" style="font-family:'DM Mono',monospace"/></div>
       <div class="field"><label>Tipo / Categoria *</label><select id="f-dn-cat">
-        <option>Assédio moral</option><option>Fraude ou desvio de valores</option>
+        <option>Assédio moral</option><option>Assédio sexual</option><option>Discriminação</option><option>Fraude ou desvio de valores</option>
         <option>Irregularidades trabalhistas</option><option>Conduta antiética</option>
         <option>Corrupção</option><option>Segurança</option><option>Outros</option>
       </select></div>
