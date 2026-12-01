@@ -158,6 +158,9 @@
     <a onclick="goto('funcionarios',this)" data-page="funcionarios">
       <span class="icon">👥</span> <span data-editable="menu:funcionarios">Funcionários</span>
     </a>
+    <a onclick="goto('turnover',this)" data-page="turnover">
+      <span class="icon">🔄</span> <span data-editable="menu:turnover">Relatório de Turnover</span>
+    </a>
 
     <div class="nav-label" data-editable="secao:compliance">Compliance</div>
     <a onclick="goto('mapa-risco',this)" data-page="mapa-risco">
@@ -913,6 +916,87 @@
         </div>
       </div>
     </div>
+
+    <!-- ══════════════════════════════════════════
+         RELATÓRIO DE TURNOVER (base: Funcionários)
+    ══════════════════════════════════════════ -->
+    <div class="page" id="page-turnover">
+      <div class="section" style="margin-bottom:18px">
+        <div class="section-header">
+          <h2>🔄 Relatório de Turnover</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-accent btn-sm" onclick="exportTurnoverExcel()">📊 Exportar Excel</button>
+            <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ Imprimir</button>
+          </div>
+        </div>
+        <div class="section-body">
+          <div class="filter-bar">
+            <select id="tv-filial" onchange="renderTurnover()"><option value="">Todas as Lojas/Filiais</option></select>
+            <select id="tv-setor" onchange="renderTurnover()"><option value="">Todos os Setores</option></select>
+            <select id="tv-funcao" onchange="renderTurnover()"><option value="">Todas as Funções</option></select>
+            <select id="tv-periodo" onchange="renderTurnover()">
+              <option value="">Todo período</option>
+              <option value="30">Últimos 30 dias</option>
+              <option value="90">Últimos 90 dias</option>
+              <option value="180">Últimos 180 dias</option>
+              <option value="365">Último ano</option>
+            </select>
+            <button class="btn btn-outline btn-sm" onclick="tvLimparFiltros()">✕ Limpar filtros</button>
+          </div>
+          <div style="font-size:.76rem;color:var(--text-muted);margin-top:8px">
+            Turnover = desligados ÷ (ativos + desligados) do grupo. A data de desligamento é a da importação em que a pessoa saiu da planilha de ativos. Clique numa loja/setor para filtrar.
+          </div>
+          <div id="tv-aviso" style="display:none;margin-top:10px;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px 12px;font-size:.8rem;color:#92400e">Nenhum funcionário cadastrado ainda — importe a planilha em <strong>Funcionários → Importar Planilha</strong>.</div>
+        </div>
+      </div>
+
+      <div class="stat-grid" style="margin-bottom:18px" id="tv-kpis"></div>
+
+      <div class="chart-grid" style="margin-bottom:18px">
+        <div class="chart-box"><h3>🏬 Lojas que mais desligam (quantidade)</h3><div class="bar-chart" id="tv-chart-filial"></div></div>
+        <div class="chart-box"><h3>📈 Taxa de turnover por loja (%)</h3><div class="bar-chart" id="tv-chart-filial-taxa"></div></div>
+        <div class="chart-box"><h3>📂 Setores que mais desligam</h3><div class="bar-chart" id="tv-chart-setor"></div></div>
+        <div class="chart-box"><h3>💼 Funções que mais desligam</h3><div class="bar-chart" id="tv-chart-funcao"></div></div>
+        <div class="chart-box"><h3>📅 Desligamentos por mês (últimos 12)</h3><div id="tv-chart-mes"></div></div>
+        <div class="chart-box"><h3>⏳ Tempo de casa no desligamento</h3><div class="bar-chart" id="tv-chart-tempo"></div></div>
+      </div>
+
+      <div class="section" style="margin-bottom:18px">
+        <div class="section-header"><h2>🏆 Ranking de Turnover por Loja</h2></div>
+        <div class="section-body" style="padding:0"><div class="table-wrap"><table>
+          <thead><tr><th>#</th><th>Loja/Filial</th><th style="text-align:center">Ativos</th><th style="text-align:center">Desligados</th><th style="text-align:center">Total</th><th style="text-align:center">Turnover</th><th style="text-align:center">Tempo médio de casa</th></tr></thead>
+          <tbody id="tv-tb-filial"></tbody>
+        </table></div></div>
+      </div>
+
+      <div class="section" style="margin-bottom:18px">
+        <div class="section-header"><h2>📂 Ranking de Turnover por Setor</h2></div>
+        <div class="section-body" style="padding:0"><div class="table-wrap"><table>
+          <thead><tr><th>#</th><th>Setor</th><th style="text-align:center">Ativos</th><th style="text-align:center">Desligados</th><th style="text-align:center">Turnover</th><th>Loja com mais saídas</th><th style="text-align:center">Tempo médio de casa</th></tr></thead>
+          <tbody id="tv-tb-setor"></tbody>
+        </table></div></div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <h2>📋 Desligados (filtrados)</h2>
+          <span id="tv-count-label" style="font-size:.82rem;color:var(--text-muted);font-weight:600"></span>
+        </div>
+        <div class="section-body" style="padding:0"><div class="table-wrap"><table>
+          <thead><tr id="tv-lista-head">
+            <th class="sortable" data-col="matricula" onclick="tvOrdenar('matricula')">Matrícula</th>
+            <th class="sortable" data-col="nome" onclick="tvOrdenar('nome')">Nome</th>
+            <th class="sortable" data-col="filial" onclick="tvOrdenar('filial')">Loja/Filial</th>
+            <th class="sortable" data-col="secao" onclick="tvOrdenar('secao')">Setor</th>
+            <th class="sortable" data-col="cargo" onclick="tvOrdenar('cargo')">Função</th>
+            <th class="sortable" data-col="admissao" onclick="tvOrdenar('admissao')">Admissão</th>
+            <th class="sortable" data-col="desligadoEm" onclick="tvOrdenar('desligadoEm')">Desligamento</th>
+            <th class="sortable" data-col="tempo" onclick="tvOrdenar('tempo')">Tempo de casa</th>
+          </tr></thead>
+          <tbody id="tv-tb-lista"></tbody>
+        </table></div></div>
+      </div>
+    </div><!-- /turnover -->
 
     <!-- ══════════════════════════════════════════
          RELATÓRIOS — CANAL DE DENÚNCIA
@@ -2189,6 +2273,7 @@
   <script src="js/admin.js"></script>
   <script src="js/search.js"></script>
   <script src="js/funcionarios.js"></script>
+  <script src="js/turnover.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/app-init.js"></script>
 </body>
