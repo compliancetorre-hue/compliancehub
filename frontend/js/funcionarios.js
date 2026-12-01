@@ -20,6 +20,50 @@ const FUNC_KEY = 'ch_funcionarios_v1';
 // ── Normalização de texto (para casar cabeçalhos com/sem acento e caixa) ──
 function _fNorm(s){ return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(); }
 
+// ── Chave de comparação da matrícula: ignora espaços e ZEROS À ESQUERDA.
+// A planilha às vezes muda o formato (ex.: "4050" numa e "004050" noutra) —
+// sem isso a mesma pessoa virava "desligada" (4050) e "nova ativa" (004050).
+function _funcMatKey(m){
+  const s = String(m==null?'':m).trim().toUpperCase();
+  const semZeros = s.replace(/^0+(?=.)/, '');
+  return semZeros;
+}
+
+// Junta cadastros que são a MESMA matrícula com formatos diferentes (ex.: 4050
+// e 004050), que ficaram duplicados por importações antigas. Mantém o registro
+// ATIVO (ou o mais recente), soma as ocorrências dos dois e descarta o outro.
+// Devolve quantos registros foram removidos.
+function funcMesclarDuplicadas(){
+  const grupos = new Map();
+  DB_FUNC.forEach(f=>{ const k=_funcMatKey(f.matricula); if(!grupos.has(k)) grupos.set(k,[]); grupos.get(k).push(f); });
+  let removidos = 0;
+  const nova = [];
+  const visto = new Set();
+  DB_FUNC.forEach(f=>{
+    const k = _funcMatKey(f.matricula);
+    if(visto.has(k)) return;
+    visto.add(k);
+    const g = grupos.get(k);
+    if(g.length===1){ nova.push(f); return; }
+    // Prioriza ativo; entre iguais, o importado/atualizado mais recentemente.
+    const ordem = g.slice().sort((a,b)=>{
+      const at = (b.status==='ativo') - (a.status==='ativo');
+      if(at) return at;
+      return String(b.importadoEm||'').localeCompare(String(a.importadoEm||''));
+    });
+    const fica = ordem[0];
+    const ocs = [], ids = new Set();
+    g.forEach(x=>(x.ocorrencias||[]).forEach(o=>{ const id=o&&o.id!=null?String(o.id):JSON.stringify(o); if(!ids.has(id)){ ids.add(id); ocs.push(o); } }));
+    if(ocs.length) fica.ocorrencias = ocs;
+    if(!fica.importadoEm){ const imp=g.map(x=>x.importadoEm).filter(Boolean).sort()[0]; if(imp) fica.importadoEm=imp; }
+    if(fica.status==='ativo') fica.desligadoEm = '';
+    nova.push(fica);
+    removidos += g.length-1;
+  });
+  if(removidos) DB_FUNC = nova;
+  return removidos;
+}
+
 // ── Resolve o nome legível da filial a partir do código (usa o cadastro de
 // Filiais do app quando houver correspondência; senão "Filial ‹código›") ──
 function funcFilialLabel(cod){
@@ -73,6 +117,13 @@ async function funcCarregar(force){
       console.warn('[funcionarios] Supabase indisponível, usando cache local:', e.message);
     }
   }
+  const mesclados = funcMesclarDuplicadas();
+  if(mesclados){
+    console.info(`[funcionarios] ${mesclados} cadastro(s) duplicado(s) por formato de matrícula (ex.: 4050 x 004050) foram unificados.`);
+    funcSaveLocal();
+    if(_funcNuvem) funcSalvarSupabase();
+    if(typeof auditLog==='function') auditLog('update','funcionarios',`${mesclados} cadastro(s) duplicado(s) por zeros à esquerda na matrícula unificado(s)`,{mesclados});
+  }
   _funcCarregado = true;
 }
 let _funcNuvem = false;
@@ -123,8 +174,9 @@ function funcParsePlanilha(rowsObj){
     const matricula = fmt(r[kMat]);
     const nome = fmt(r[kNome]);
     if(!matricula || !nome) continue;             // linha sem os campos-chave
-    if(vistos.has(matricula)){ ignoradasDup++; continue; } // duplicata → ignora
-    vistos.add(matricula);
+    const chave = _funcMatKey(matricula);
+    if(vistos.has(chave)){ ignoradasDup++; continue; } // duplicata (inclusive 4050 x 004050) → ignora
+    vistos.add(chave);
     lista.push({
       matricula, nome,
       filial: kFil?fmt(r[kFil]):'',
@@ -137,17 +189,17 @@ function funcParsePlanilha(rowsObj){
 
 // Calcula o diff entre a planilha nova e o estado atual (SEM aplicar ainda).
 function funcCalcularDiff(listaPlanilha){
-  const porMat = new Map(DB_FUNC.map(f=>[f.matricula, f]));
-  const naPlanilha = new Set(listaPlanilha.map(f=>f.matricula));
+  const porMat = new Map(DB_FUNC.map(f=>[_funcMatKey(f.matricula), f]));
+  const naPlanilha = new Set(listaPlanilha.map(f=>_funcMatKey(f.matricula)));
   const novos=[], reativados=[], mantidos=[], desligados=[];
   for(const nova of listaPlanilha){
-    const atual = porMat.get(nova.matricula);
+    const atual = porMat.get(_funcMatKey(nova.matricula));
     if(!atual) novos.push(nova);
     else if(atual.status==='desligado') reativados.push(nova);
     else mantidos.push(nova);
   }
   for(const f of DB_FUNC){
-    if(f.status==='ativo' && !naPlanilha.has(f.matricula)) desligados.push(f);
+    if(f.status==='ativo' && !naPlanilha.has(_funcMatKey(f.matricula))) desligados.push(f);
   }
   return {novos, reativados, mantidos, desligados};
 }
@@ -159,15 +211,17 @@ async function funcAplicarImportacao(){
   if(!_funcImportPreview){ alert('Selecione e processe uma planilha primeiro.'); return; }
   const { listaPlanilha, diff } = _funcImportPreview;
   const agora = new Date().toISOString();
-  const porMat = new Map(DB_FUNC.map(f=>[f.matricula, f]));
+  funcMesclarDuplicadas(); // garante base limpa antes de comparar
+  const porMat = new Map(DB_FUNC.map(f=>[_funcMatKey(f.matricula), f]));
+  const naPlanilhaKeys = new Set(listaPlanilha.map(n=>_funcMatKey(n.matricula)));
   const mudados = [];
 
   // Novos e reativados/mantidos: atualiza os dados e garante status ativo.
   for(const nova of listaPlanilha){
-    const atual = porMat.get(nova.matricula);
+    const atual = porMat.get(_funcMatKey(nova.matricula));
     if(!atual){
       const novo = { ...nova, status:'ativo', importadoEm:agora, desligadoEm:'' };
-      porMat.set(nova.matricula, novo); mudados.push(novo);
+      porMat.set(_funcMatKey(nova.matricula), novo); mudados.push(novo);
     } else {
       const virouAtivo = atual.status!=='ativo';
       Object.assign(atual, nova, { status:'ativo', desligadoEm:'' });
@@ -178,7 +232,7 @@ async function funcAplicarImportacao(){
   }
   // Ausentes da planilha que estavam ativos → desligados.
   for(const f of DB_FUNC){
-    if(f.status==='ativo' && !listaPlanilha.some(n=>n.matricula===f.matricula)){
+    if(f.status==='ativo' && !naPlanilhaKeys.has(_funcMatKey(f.matricula))){
       f.status='desligado'; f.desligadoEm=agora; mudados.push(f);
     }
   }
