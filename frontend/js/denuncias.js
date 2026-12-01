@@ -479,7 +479,13 @@ function editDenuncia(id) {
   const d = DB.denuncias.find(x => x.id === id);
   if(!d) return;
   window._editDnId = id;
-  document.getElementById('f-dn-cat').value = d.cat;
+  // Se a categoria gravada não estiver na lista (ex.: veio de planilha importada),
+  // acrescenta como opção — senão o select fica em branco e salvar apagaria a categoria.
+  const catSel = document.getElementById('f-dn-cat');
+  if(d.cat && ![...catSel.options].some(o => o.value === d.cat)){
+    const op = document.createElement('option'); op.textContent = d.cat; catSel.appendChild(op);
+  }
+  catSel.value = d.cat || '';
   document.getElementById('f-dn-filial').value = d.filial;
   if(document.getElementById('f-dn-setor')) document.getElementById('f-dn-setor').value = d.setor||'';
   if(document.getElementById('f-dn-nome')) document.getElementById('f-dn-nome').value = d.nome||'';
