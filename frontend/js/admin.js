@@ -27,7 +27,7 @@ const LOG_MODULOS = {
   'rm_planos':'Planos RM', 'usuarios':'Usuários', 'sistema':'Sistema',
   'fbboards':'Flow Board', 'permissoes':'Permissões',
   'due-diligence':'Due Diligence', 'due-diligence2':'Due Diligence 2',
-  'funcionarios':'Funcionários',
+  'funcionarios':'Funcionários', 'turnover':'Relatório de Turnover',
 };
 
 let _logsCache = null; // cache em memória para a sessão
@@ -784,6 +784,7 @@ const MODULOS = [
   { id:'agenda',         label:'Agenda',              icon:'📅', grupo:'Visão Geral',  restrito:false },
   { id:'filiais',        label:'Filiais e Setores',   icon:'🏢', grupo:'Estrutura',    restrito:false },
   { id:'funcionarios',   label:'Funcionários',        icon:'👥', grupo:'Recursos Humanos', restrito:false },
+  { id:'turnover',       label:'Relatório de Turnover', icon:'🔄', grupo:'Recursos Humanos', restrito:false },
   { id:'mapa-risco',     label:'Mapeamento de Risco', icon:'🗺️', grupo:'Compliance',   restrito:false },
   { id:'controles',      label:'Controles Internos',  icon:'🛡️', grupo:'Compliance',   restrito:false },
   { id:'planos-acao',    label:'Planos de Ação',      icon:'📋', grupo:'Compliance',   restrito:false },
@@ -858,7 +859,10 @@ function permGetUser(email) {
 function canAccess(modulo) {
   if(!currentUser) return false;
   if(currentUser.email === 'admin@torre.com.br' || currentUser.perfil === 'Admin') return true;
-  return permGetUser(currentUser.email).includes(modulo);
+  const perms = permGetUser(currentUser.email);
+  // Relatório de Turnover acompanha o acesso a Funcionários (mesma base de dados).
+  if(modulo === 'turnover') return perms.includes('turnover') || perms.includes('funcionarios');
+  return perms.includes(modulo);
 }
 
 // Após o login, leva o usuário para a PRIMEIRA página a que ele tem acesso,
