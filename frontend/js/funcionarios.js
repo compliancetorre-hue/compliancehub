@@ -55,6 +55,9 @@ function funcMesclarDuplicadas(){
     const ocs = [], ids = new Set();
     g.forEach(x=>(x.ocorrencias||[]).forEach(o=>{ const id=o&&o.id!=null?String(o.id):JSON.stringify(o); if(!ids.has(id)){ ids.add(id); ocs.push(o); } }));
     if(ocs.length) fica.ocorrencias = ocs;
+    const hist = []; g.forEach(x=>(x.historicoFilial||[]).forEach(h=>hist.push(h)));
+    if(hist.length) fica.historicoFilial = hist;
+    if(!fica.horario){ const h=g.map(x=>x.horario).find(Boolean); if(h) fica.horario=h; }
     if(!fica.importadoEm){ const imp=g.map(x=>x.importadoEm).filter(Boolean).sort()[0]; if(imp) fica.importadoEm=imp; }
     if(fica.status==='ativo') fica.desligadoEm = '';
     nova.push(fica);
@@ -147,6 +150,26 @@ async function funcSalvarSupabase(){
 // Recebe o array de objetos do XLSX.utils.sheet_to_json e devolve a lista
 // normalizada { matricula, nome, filial, cargo, secao, admissao, situacao },
 // já sem duplicatas de matrícula (a 1ª ocorrência vence, as demais são ignoradas).
+const FUNC_COLS_HORARIO = ['Descrição do Horário','Descricao do Horario','Descrição Horário','Descricao Horario','Descrição do Horario','Horário','Horario','Horário de Trabalho','Horario de Trabalho','Jornada'];
+
+// Lê uma aba à parte (ex.: "Descrição do Horário") que tenha Chapa + horário
+// e devolve Map(chaveMatrícula → horário). Vazio se a aba não tiver as colunas.
+function funcHorariosDeAba(rowsObj){
+  const mapa = new Map();
+  if(!Array.isArray(rowsObj) || !rowsObj.length) return mapa;
+  const chaves = Object.keys(rowsObj[0]);
+  const acha = (alvos)=>{ for(const alvo of alvos){ const k = chaves.find(c=>_fNorm(c)===_fNorm(alvo)); if(k) return k; } return null; };
+  const kMat = acha(['Chapa','Matrícula','Matricula']);
+  const kHor = acha(FUNC_COLS_HORARIO);
+  if(!kMat || !kHor) return mapa;
+  rowsObj.forEach(r=>{
+    const m = String(r[kMat]==null?'':r[kMat]).trim();
+    const h = String(r[kHor]==null?'':r[kHor]).trim();
+    if(m && h && !mapa.has(_funcMatKey(m))) mapa.set(_funcMatKey(m), h);
+  });
+  return mapa;
+}
+
 function funcParsePlanilha(rowsObj){
   if(!Array.isArray(rowsObj) || !rowsObj.length) return {lista:[], ignoradasDup:0, erro:'Planilha vazia.'};
   // Mapeia cada cabeçalho da planilha (com acento/caixa variada) p/ a chave certa.
@@ -160,6 +183,7 @@ function funcParsePlanilha(rowsObj){
   const kSecao= acha(['Descrição Seção','Descricao Secao','Descrição da Seção','Seção','Secao']);
   const kAdm  = acha(['Data de Admissão','Data de Admissao','Admissão','Admissao']);
   const kSit  = acha(['Descrição da Situação','Descricao da Situacao','Situação','Situacao']);
+  const kHor  = acha(FUNC_COLS_HORARIO);
   if(!kMat || !kNome) return {lista:[], ignoradasDup:0, erro:'Não encontrei as colunas obrigatórias "Chapa" (matrícula) e/ou "Nome" na planilha.'};
 
   const vistos = new Set();
@@ -182,18 +206,28 @@ function funcParsePlanilha(rowsObj){
       filial: kFil?fmt(r[kFil]):'',
       cargo: kCargo?fmt(r[kCargo]):'', secao: kSecao?fmt(r[kSecao]):'',
       admissao: kAdm?fmt(r[kAdm]):'', situacao: kSit?fmt(r[kSit]):'',
+      // Só inclui "horario" se a coluna existir — assim uma planilha sem ela
+      // não apaga o horário já gravado (Object.assign na importação).
+      ...(kHor ? { horario: fmt(r[kHor]) } : {}),
     });
   }
   return {lista, ignoradasDup, erro: lista.length?'':'Nenhuma linha válida encontrada na planilha.'};
+}
+
+// Filial mudou? Compara ignorando espaços/zeros à esquerda ("01" = "1").
+function _funcMudouFilial(atual, nova){
+  const a = _funcMatKey(atual.filial), b = _funcMatKey(nova.filial);
+  return !!(a && b && a!==b);
 }
 
 // Calcula o diff entre a planilha nova e o estado atual (SEM aplicar ainda).
 function funcCalcularDiff(listaPlanilha){
   const porMat = new Map(DB_FUNC.map(f=>[_funcMatKey(f.matricula), f]));
   const naPlanilha = new Set(listaPlanilha.map(f=>_funcMatKey(f.matricula)));
-  const novos=[], reativados=[], mantidos=[], desligados=[];
+  const novos=[], reativados=[], mantidos=[], desligados=[], mudouFilial=[];
   for(const nova of listaPlanilha){
     const atual = porMat.get(_funcMatKey(nova.matricula));
+    if(atual && _funcMudouFilial(atual, nova)) mudouFilial.push({ atual, nova });
     if(!atual) novos.push(nova);
     else if(atual.status==='desligado') reativados.push(nova);
     else mantidos.push(nova);
@@ -201,7 +235,7 @@ function funcCalcularDiff(listaPlanilha){
   for(const f of DB_FUNC){
     if(f.status==='ativo' && !naPlanilha.has(_funcMatKey(f.matricula))) desligados.push(f);
   }
-  return {novos, reativados, mantidos, desligados};
+  return {novos, reativados, mantidos, desligados, mudouFilial};
 }
 
 // ══════════════════════════════════════════
@@ -224,6 +258,11 @@ async function funcAplicarImportacao(){
       porMat.set(_funcMatKey(nova.matricula), novo); mudados.push(novo);
     } else {
       const virouAtivo = atual.status!=='ativo';
+      if(_funcMudouFilial(atual, nova)){
+        if(!Array.isArray(atual.historicoFilial)) atual.historicoFilial = [];
+        atual.historicoFilial.push({ de: String(atual.filial), para: String(nova.filial), em: agora,
+          cargoAntes: atual.cargo||'', cargoDepois: nova.cargo||'' });
+      }
       Object.assign(atual, nova, { status:'ativo', desligadoEm:'' });
       if(!atual.importadoEm) atual.importadoEm = agora;
       // Só marca como "mudado" (p/ salvar) quem virou ativo ou é dado novo do arquivo.
@@ -287,6 +326,16 @@ function funcHandleFile(ev){
         if(!p.erro && p.lista.length){ parsed = p; break; }
         if(p.erro) ultimoErro = p.erro;
       }
+      if(parsed){
+        // Horário pode vir numa ABA separada ("Descrição do Horário"): procura em
+        // todas as abas e preenche quem ainda não tem horário na lista principal.
+        for(const nomeAba of wb.SheetNames){
+          const ws = wb.Sheets[nomeAba]; if(!ws) continue;
+          const mapa = funcHorariosDeAba(XLSX.utils.sheet_to_json(ws, {defval:'', raw:false}));
+          if(!mapa.size) continue;
+          parsed.lista.forEach(f=>{ if(!f.horario){ const h = mapa.get(_funcMatKey(f.matricula)); if(h) f.horario = h; } });
+        }
+      }
       if(!parsed){ if(box) box.innerHTML='<p style="color:var(--danger)">⚠️ '+escapeHtml(ultimoErro||'Nenhuma aba com as colunas "Chapa" e "Nome" foi encontrada. Exporte a lista de ativos (não uma tabela dinâmica/resumo).')+'</p>'; return; }
       const diff = funcCalcularDiff(parsed.lista);
       _funcImportPreview = { listaPlanilha: parsed.lista, diff, ignoradasDup: parsed.ignoradasDup };
@@ -312,7 +361,9 @@ function funcRenderPreview(nomeArquivo, parsed, diff){
       ${card('#3b82f6','🔵',diff.reativados.length,'Reativados (voltam a Ativos)')}
       ${card('#64748b','⚪',diff.mantidos.length,'Mantidos (já ativos)')}
       ${card('#ef4444','🔴',diff.desligados.length,'Desligados (sumiram da planilha)')}
+      ${(diff.mudouFilial||[]).length ? card('#8b5cf6','🔀',diff.mudouFilial.length,'Mudaram de filial') : ''}
     </div>
+    ${(diff.mudouFilial||[]).length ? `<div style="margin-bottom:14px"><div style="font-size:.82rem;font-weight:700;color:#7c3aed;margin-bottom:6px">Mudança de filial — será registrada no histórico (${diff.mudouFilial.length}):</div><div style="max-height:160px;overflow-y:auto;border:1px solid #ddd6fe;border-radius:8px;padding:8px 12px;font-size:.8rem">${diff.mudouFilial.slice(0,200).map(x=>`<div style="padding:2px 0"><span style="font-family:'DM Mono',monospace;color:#64748b">${escapeHtml(x.nova.matricula)}</span> — ${escapeHtml(x.nova.nome)}: <span style="color:#94a3b8">${escapeHtml(funcFilialLabel(x.atual.filial))}</span> → <strong>${escapeHtml(funcFilialLabel(x.nova.filial))}</strong></div>`).join('')}</div></div>` : ''}
     ${!primeiraVez && diff.desligados.length ? `<div style="margin-bottom:14px"><div style="font-size:.82rem;font-weight:700;color:var(--danger);margin-bottom:6px">Serão movidos para DESLIGADOS (${diff.desligados.length}):</div><div style="max-height:160px;overflow-y:auto;border:1px solid #fecaca;border-radius:8px;padding:8px 12px;font-size:.8rem">${diff.desligados.slice(0,200).map(f=>`<div style="padding:2px 0"><span style="font-family:'DM Mono',monospace;color:#64748b">${escapeHtml(f.matricula)}</span> — ${escapeHtml(f.nome)} <span style="color:#94a3b8">(${escapeHtml(funcFilialLabel(f.filial))})</span></div>`).join('')}${diff.desligados.length>200?`<div style="color:#94a3b8;padding-top:4px">…e mais ${diff.desligados.length-200}</div>`:''}</div></div>`:''}
     <div style="display:flex;gap:10px;align-items:center">
       <button class="btn btn-accent" onclick="funcAplicarImportacao()">✅ Confirmar importação</button>
@@ -435,14 +486,15 @@ function funcHtmlTabela(lista, aba){
   const linhas = lista.map(f=>`<tr style="cursor:pointer" onclick="funcAbrirDetalhe('${escapeHtml(f.matricula)}')" title="Ver todos os dados">
     <td><strong style="font-family:'DM Mono',monospace;font-size:.85rem;color:var(--primary)">${escapeHtml(f.matricula)}</strong></td>
     <td><strong style="font-size:.9rem;color:var(--primary);text-decoration:underline;text-decoration-color:#cbd5e1">${escapeHtml(f.nome)}</strong></td>
-    <td><span style="display:inline-block;background:var(--primary);color:#fff;padding:2px 9px;border-radius:20px;font-size:.76rem;font-weight:600">${escapeHtml(funcFilialLabel(f.filial))}</span></td>
+    <td><span style="display:inline-block;background:var(--primary);color:#fff;padding:2px 9px;border-radius:20px;font-size:.76rem;font-weight:600">${escapeHtml(funcFilialLabel(f.filial))}</span>${(f.historicoFilial||[]).length?` <span title="Mudou de filial ${f.historicoFilial.length}x — veja o histórico na ficha" style="font-size:.8rem">🔀</span>`:''}</td>
     <td><strong style="font-size:.82rem">${escapeHtml(f.cargo)||'—'}</strong></td>
+    <td style="font-size:.78rem;color:#475569;max-width:220px">${escapeHtml(f.horario)||'—'}</td>
     <td><strong style="font-size:.82rem">${escapeHtml(f.admissao)||'—'}</strong></td>
     <td style="text-align:center">${(()=>{const n=(f.ocorrencias||[]).length; return n?`<span style="display:inline-block;min-width:22px;background:#f59e0b;color:#fff;padding:2px 9px;border-radius:20px;font-size:.78rem;font-weight:700" title="${n} ocorrência(s) registrada(s)">${n}</span>`:'<span style="color:var(--text-muted);font-size:.82rem">0</span>';})()}</td>
   </tr>`).join('');
   return `<div class="table-wrap"><table>
     <thead><tr>
-      <th>Matrícula</th><th>Nome</th><th>Filial</th><th>Função</th><th>Admissão</th><th style="text-align:center">Ocorrências</th>
+      <th>Matrícula</th><th>Nome</th><th>Filial</th><th>Função</th><th>Horário</th><th>Admissão</th><th style="text-align:center">Ocorrências</th>
     </tr></thead>
     <tbody>${linhas}</tbody>
   </table></div>
@@ -556,9 +608,26 @@ function funcAbrirDetalhe(matricula){
         ${linha('Filial', escapeHtml(funcFilialLabel(f.filial)), true)}
         ${linha('Função', escapeHtml(f.cargo), true)}
         ${linha('Data de admissão', escapeHtml(f.admissao), true)}
+        ${linha('Horário', escapeHtml(f.horario))}
         ${linha('Seção', escapeHtml(f.secao))}
         ${linha('Situação', escapeHtml(f.situacao))}
         ${f.importadoEm ? linha('Importado em', escapeHtml((f.importadoEm||'').split('T')[0])) : ''}
+
+        ${(()=>{
+          const h = (f.historicoFilial||[]).slice().sort((a,b)=>String(b.em||'').localeCompare(String(a.em||'')));
+          if(!h.length) return '';
+          const dt = v => { const d=String(v||'').split('T')[0].split('-'); return d.length===3?`${d[2]}/${d[1]}/${d[0]}`:escapeHtml(v||''); };
+          return `<div style="margin-top:16px">
+            <div style="font-weight:800;font-size:.9rem;color:var(--primary);margin-bottom:8px">🔀 Histórico de Filial</div>
+            ${h.map(x=>`<div style="border:1px solid #e2e8f0;border-left:3px solid #8b5cf6;border-radius:8px;padding:7px 10px;margin-bottom:6px;font-size:.82rem">
+              <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <span><span style="color:#64748b">${escapeHtml(funcFilialLabel(x.de))}</span> → <strong>${escapeHtml(funcFilialLabel(x.para))}</strong></span>
+                <span style="font-size:.72rem;color:#94a3b8">${dt(x.em)}</span>
+              </div>
+              ${x.cargoAntes && x.cargoDepois && x.cargoAntes!==x.cargoDepois ? `<div style="font-size:.74rem;color:#64748b;margin-top:2px">Função: ${escapeHtml(x.cargoAntes)} → ${escapeHtml(x.cargoDepois)}</div>` : ''}
+            </div>`).join('')}
+          </div>`;
+        })()}
 
         <div style="margin-top:16px">
           <div style="font-weight:800;font-size:.9rem;color:var(--primary);margin-bottom:8px">📋 Ficha de Registros</div>
