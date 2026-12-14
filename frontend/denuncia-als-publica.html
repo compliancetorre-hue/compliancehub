@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <!-- Segurança: limita de onde scripts podem ser carregados (bloqueia <script src> injetado
+       de domínios externos), proíbe plugins/<base> e formulários para fora. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https:; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <!-- Anti-clickjacking: o GitHub Pages não permite cabeçalho X-Frame-Options,
+       então impedimos o site de rodar dentro de um <iframe> de outro site. -->
+  <style id="anti-clickjack">html{display:none!important}</style>
+  <script>if(self===top){var _ac=document.getElementById('anti-clickjack');if(_ac)_ac.parentNode.removeChild(_ac);}else{top.location=self.location;}</script>
 <title>Canal de Denúncia ALS</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="css/styles.css">
@@ -209,7 +217,7 @@
       </p>
       <div class="als-q">
         <label class="q-label">Protocolo</label>
-        <input type="text" id="q-consulta-proto" placeholder="Ex: DN-ALS-2026-001">
+        <input type="text" id="q-consulta-proto" placeholder="Ex: DN-ALS-2026-7KQ4M9TX">
       </div>
       <div class="als-q">
         <label class="q-label">Data em que registrou a denúncia</label>
