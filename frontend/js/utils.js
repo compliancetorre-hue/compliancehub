@@ -4,6 +4,14 @@ function escapeHtml(str) {
   if(str === null || str === undefined) return '';
   return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+// Para texto que vai DENTRO de uma string JS num atributo on*="fn('…')".
+// escapeHtml sozinho não basta: o navegador decodifica &#39; de volta para '
+// antes de rodar o JS, e a aspa fecharia a string. Aqui escapamos primeiro
+// para JS (\\, \', quebras de linha) e depois para HTML.
+function escJsAttr(str) {
+  if(str === null || str === undefined) return '';
+  return escapeHtml(String(str).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r?\n/g,'\\n').replace(/<\//g,'<\\/'));
+}
 function formatDate(d) {
   if(!d) return '—';
   const [y,m,dd] = d.split('-');
@@ -29,7 +37,7 @@ function statusBadge(s) {
     'Em Andamento':'badge-andamento','Não Iniciado':'badge-naoinitiado',
     'Crítica':'badge-critico','Alta':'badge-alto','Média':'badge-medio','Baixa':'badge-baixo',
   };
-  return `<span class="badge ${map[s]||'badge-pendente'}">${s}</span>`;
+  return `<span class="badge ${map[s]||'badge-pendente'}">${escapeHtml(s)}</span>`;
 }
 function nivelRisco(p, i) {
   const score = p * i;
@@ -42,6 +50,7 @@ function nivelRisco(p, i) {
   return 'Baixo';
 }
 function progBar(v, cls='teal') {
+  v = Math.max(0, Math.min(100, Number(v)||0)); // número sempre — o campo vem do banco
   return `<div style="min-width:80px"><div style="font-size:.75rem;font-weight:600;color:var(--text-muted)">${v}%</div><div class="prog-bar"><div class="prog-fill ${cls}" style="width:${v}%"></div></div></div>`;
 }
 
@@ -105,7 +114,7 @@ function populateFilialSelects() {
     const isFilter = id.startsWith('filtro');
     el.innerHTML = isFilter ? '<option value="">Todas as filiais</option>' : '';
     DB.filiais.forEach(f => {
-      el.innerHTML += `<option value="${f.nome}">${f.nome}</option>`;
+      el.innerHTML += `<option value="${escapeHtml(f.nome)}">${escapeHtml(f.nome)}</option>`;
     });
   });
 }

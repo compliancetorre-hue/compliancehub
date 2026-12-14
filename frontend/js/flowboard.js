@@ -21,7 +21,7 @@ function renderFlowboard() {
   const list = document.getElementById('fb-boards-list');
   list.innerHTML = Object.entries(DB.fbBoards).map(([k,b]) =>
     `<div class="fb-board-item ${k===fbCurrentView?'active':''}" onclick="fbSetView('${k}',null)">
-      <div class="fb-board-dot" style="background:${b.color}"></div>
+      <div class="fb-board-dot" style="background:${escapeHtml(b.color)}"></div>
       ${b.name}
     </div>`
   ).join('');
@@ -47,8 +47,8 @@ function renderFlowboard() {
 
     colEl.innerHTML = `
       <div class="fb-col-header">
-        <div class="fb-col-dot" style="background:${col.color}"></div>
-        <div class="fb-col-name">${col.name}</div>
+        <div class="fb-col-dot" style="background:${escapeHtml(col.color)}"></div>
+        <div class="fb-col-name">${escapeHtml(col.name)}</div>
         <div class="fb-col-count">${col.cards.length}</div>
         <button class="fb-col-menu" title="Excluir coluna" onclick="fbDeleteCol('${col.id}')">🗑</button>
       </div>
@@ -104,12 +104,12 @@ function fbMakeCardEl(card, colId) {
   else if(card.prazo === today) dateClass = 'hoje';
 
   el.innerHTML = `
-    <div class="fb-card-title">${card.title}</div>
+    <div class="fb-card-title">${escapeHtml(card.title)}</div>
     ${total > 0 ? `<div class="fb-card-checklist"><span>${done}/${total} tarefas</span><div class="fb-card-checklist-bar"><div class="fb-card-checklist-fill" style="width:${checkPct}%"></div></div></div>` : ''}
     <div class="fb-card-meta">
       ${card.prazo ? `<span class="fb-card-date ${dateClass}">📅 ${formatDate(card.prazo)}</span>` : ''}
-      ${card.prio ? `<span class="fb-card-tag" style="background:${prioColors[card.prio]||'#f1f5f9'};color:${prioText[card.prio]||'#475569'}">${card.prio}</span>` : ''}
-      ${card.tag ? `<span class="fb-card-tag" style="background:#f0f4f8;color:var(--text-muted)">${card.tag}</span>` : ''}
+      ${card.prio ? `<span class="fb-card-tag" style="background:${prioColors[card.prio]||'#f1f5f9'};color:${prioText[card.prio]||'#475569'}">${escapeHtml(card.prio)}</span>` : ''}
+      ${card.tag ? `<span class="fb-card-tag" style="background:#f0f4f8;color:var(--text-muted)">${escapeHtml(card.tag)}</span>` : ''}
       ${card.resp ? `<div class="fb-card-avatar" style="background:var(--primary);margin-left:auto">${card.resp.slice(0,2).toUpperCase()}</div>` : ''}
     </div>
     ${card.criadoEm ? `<div class="fb-card-created">🕐 Criado em ${new Date(card.criadoEm).toLocaleDateString('pt-BR')}</div>` : ''}
@@ -198,7 +198,7 @@ function fbAddCard(colId) {
 
   // Populate col select
   const sel = document.getElementById('fb-col-sel');
-  sel.innerHTML = board.cols.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  sel.innerHTML = board.cols.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
   if(colId) sel.value = colId;
 
   openModal('fb-card-modal');
@@ -223,7 +223,7 @@ function fbOpenCard(cardId, colId) {
   fbRenderChecklistDraft();
 
   const sel = document.getElementById('fb-col-sel');
-  sel.innerHTML = board.cols.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  sel.innerHTML = board.cols.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
   sel.value = colId;
 
   openModal('fb-card-modal');

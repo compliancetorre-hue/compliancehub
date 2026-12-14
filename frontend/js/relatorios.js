@@ -233,7 +233,7 @@ function renderRelatorios() {
     <td>${perigoBadge(d.perigo)}</td>
     <td>${statusBadge(d.status)}</td>
     <td>${slaBar(d.data, d.status)}</td>
-    <td style="font-size:.8rem">${d.anon==='Anônima'?'🔒':'👤'} ${d.anon}</td>
+    <td style="font-size:.8rem">${d.anon==='Anônima'?'🔒':'👤'} ${escapeHtml(d.anon)}</td>
   </tr>`).join('') || '<tr><td colspan="9" class="empty"><div class="ico">📑</div>Nenhuma denúncia no filtro.</td></tr>';
 }
 

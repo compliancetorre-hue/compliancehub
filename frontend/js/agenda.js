@@ -103,7 +103,7 @@ function _renderAgendaMes(el, titleEl, today) {
     // Events (max 3)
     evts.slice(0,3).forEach(e => {
       const t = AG_TIPOS[e.tipo]||AG_TIPOS['Outro'];
-      html += `<div onclick="event.stopPropagation();agendaEditEvento(${e.id})" title="${e.titulo}" style="font-size:.68rem;font-weight:600;padding:2px 6px;border-radius:4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:${t.cor};color:#fff;cursor:pointer;max-width:100%">${e.hora?e.hora.slice(0,5)+' ':''}${e.titulo}</div>`;
+      html += `<div onclick="event.stopPropagation();agendaEditEvento(${e.id})" title="${escapeHtml(e.titulo)}" style="font-size:.68rem;font-weight:600;padding:2px 6px;border-radius:4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:${escapeHtml(t.cor)};color:#fff;cursor:pointer;max-width:100%">${e.hora?e.hora.slice(0,5)+' ':''}${escapeHtml(e.titulo)}</div>`;
     });
     if(evts.length>3) html += `<div style="font-size:.65rem;color:var(--primary);font-weight:700;cursor:pointer">+${evts.length-3} mais</div>`;
 
@@ -139,7 +139,7 @@ function _renderAgendaSemana(el, titleEl, today) {
 
     evts.forEach(e => {
       const t = AG_TIPOS[e.tipo]||AG_TIPOS['Outro'];
-      html += `<div onclick="event.stopPropagation();agendaEditEvento(${e.id})" style="font-size:.72rem;font-weight:600;padding:4px 7px;border-radius:6px;margin-bottom:4px;background:${t.cor};color:#fff;cursor:pointer;border-left:3px solid rgba(0,0,0,.15)">${t.icon} ${e.hora?'<span style=opacity:.85>'+e.hora.slice(0,5)+'</span> ':''}${e.titulo}</div>`;
+      html += `<div onclick="event.stopPropagation();agendaEditEvento(${e.id})" style="font-size:.72rem;font-weight:600;padding:4px 7px;border-radius:6px;margin-bottom:4px;background:${escapeHtml(t.cor)};color:#fff;cursor:pointer;border-left:3px solid rgba(0,0,0,.15)">${t.icon} ${e.hora?'<span style=opacity:.85>'+e.hora.slice(0,5)+'</span> ':''}${escapeHtml(e.titulo)}</div>`;
     });
     if(!evts.length) html += `<div style="font-size:.72rem;color:var(--text-muted);text-align:center;margin-top:10px;opacity:.5">Livre</div>`;
     html += `</div>`;
@@ -178,19 +178,19 @@ function _renderAgendaLista(el, titleEl, today) {
       </div>`;
       lastDate = e.data;
     }
-    html += `<div onclick="agendaEditEvento(${e.id})" style="display:flex;gap:14px;align-items:flex-start;padding:12px 16px;border-radius:10px;border:1px solid var(--border);background:var(--card);margin-bottom:7px;cursor:pointer;border-left:4px solid ${t.cor};transition:all .12s" onmouseover="this.style.transform='translateX(4px)'" onmouseout="this.style.transform=''">
-      <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);min-width:52px;padding-top:2px">${e.hora||'Todo dia'}</div>
+    html += `<div onclick="agendaEditEvento(${e.id})" style="display:flex;gap:14px;align-items:flex-start;padding:12px 16px;border-radius:10px;border:1px solid var(--border);background:var(--card);margin-bottom:7px;cursor:pointer;border-left:4px solid ${escapeHtml(t.cor)};transition:all .12s" onmouseover="this.style.transform='translateX(4px)'" onmouseout="this.style.transform=''">
+      <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);min-width:52px;padding-top:2px">${escapeHtml(e.hora||'Todo dia')}</div>
       <div style="flex:1;min-width:0">
-        <div style="font-weight:700;font-size:.9rem;color:var(--text)">${t.icon} ${e.titulo}</div>
-        ${e.desc?`<div style="font-size:.78rem;color:var(--text-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e.desc}</div>`:''}
+        <div style="font-weight:700;font-size:.9rem;color:var(--text)">${t.icon} ${escapeHtml(e.titulo)}</div>
+        ${e.desc?`<div style="font-size:.78rem;color:var(--text-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(e.desc)}</div>`:''}
         <div style="display:flex;gap:10px;margin-top:4px;flex-wrap:wrap">
-          ${e.local?`<span style="font-size:.73rem;color:var(--text-muted)">📍 ${e.local}</span>`:''}
-          ${e.resp?`<span style="font-size:.73rem;color:var(--text-muted)">👤 ${e.resp}</span>`:''}
+          ${e.local?`<span style="font-size:.73rem;color:var(--text-muted)">📍 ${escapeHtml(e.local)}</span>`:''}
+          ${e.resp?`<span style="font-size:.73rem;color:var(--text-muted)">👤 ${escapeHtml(e.resp)}</span>`:''}
           ${e.horaFim?`<span style="font-size:.73rem;color:var(--text-muted)">⏱ até ${e.horaFim}</span>`:''}
         </div>
       </div>
       <div style="display:flex;gap:4px;align-items:flex-start">
-        <span style="background:${t.bg};color:${t.cor};padding:2px 9px;border-radius:20px;font-size:.72rem;font-weight:700;white-space:nowrap">${e.tipo}</span>
+        <span style="background:${t.bg};color:${escapeHtml(t.cor)};padding:2px 9px;border-radius:20px;font-size:.72rem;font-weight:700;white-space:nowrap">${escapeHtml(e.tipo)}</span>
         <button onclick="event.stopPropagation();agendaDelEvento(${e.id})" style="background:#fee2e2;border:none;color:#ef4444;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:.8rem;display:flex;align-items:center;justify-content:center">🗑</button>
       </div>
     </div>`;
@@ -219,14 +219,14 @@ function agendaClickDay(key) {
   } else {
     pbody.innerHTML = evts.map(e => {
       const t = AG_TIPOS[e.tipo]||AG_TIPOS['Outro'];
-      return `<div style="display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:10px;border:1px solid var(--border);background:var(--card);margin-bottom:8px;border-left:4px solid ${t.cor}">
-        <div style="font-size:.8rem;font-weight:700;color:var(--text-muted);min-width:50px">${e.hora||'Todo dia'}${e.horaFim?'<br><span style=font-size:.7rem>até '+e.horaFim+'</span>':''}</div>
+      return `<div style="display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:10px;border:1px solid var(--border);background:var(--card);margin-bottom:8px;border-left:4px solid ${escapeHtml(t.cor)}">
+        <div style="font-size:.8rem;font-weight:700;color:var(--text-muted);min-width:50px">${escapeHtml(e.hora||'Todo dia')}${e.horaFim?'<br><span style=font-size:.7rem>até '+escapeHtml(e.horaFim)+'</span>':''}</div>
         <div style="flex:1">
-          <div style="font-weight:700;font-size:.92rem">${t.icon} ${e.titulo}</div>
-          <div style="margin-top:3px"><span style="background:${t.bg};color:${t.cor};padding:1px 8px;border-radius:20px;font-size:.71rem;font-weight:700">${e.tipo}</span></div>
-          ${e.desc?`<div style="font-size:.8rem;color:var(--text-muted);margin-top:5px">${e.desc}</div>`:''}
-          ${e.local?`<div style="font-size:.77rem;color:var(--text-muted);margin-top:3px">📍 ${e.local}</div>`:''}
-          ${e.resp?`<div style="font-size:.77rem;color:var(--text-muted);margin-top:2px">👤 ${e.resp}</div>`:''}
+          <div style="font-weight:700;font-size:.92rem">${t.icon} ${escapeHtml(e.titulo)}</div>
+          <div style="margin-top:3px"><span style="background:${t.bg};color:${escapeHtml(t.cor)};padding:1px 8px;border-radius:20px;font-size:.71rem;font-weight:700">${escapeHtml(e.tipo)}</span></div>
+          ${e.desc?`<div style="font-size:.8rem;color:var(--text-muted);margin-top:5px">${escapeHtml(e.desc)}</div>`:''}
+          ${e.local?`<div style="font-size:.77rem;color:var(--text-muted);margin-top:3px">📍 ${escapeHtml(e.local)}</div>`:''}
+          ${e.resp?`<div style="font-size:.77rem;color:var(--text-muted);margin-top:2px">👤 ${escapeHtml(e.resp)}</div>`:''}
           ${e.lembrete?`<div style="font-size:.74rem;color:var(--warn);margin-top:2px">🔔 ${e.lembrete}</div>`:''}
           ${e.recorrencia&&e.recorrencia!=='nenhuma'?`<div style="font-size:.74rem;color:var(--info);margin-top:2px">🔁 ${e.recorrencia}</div>`:''}
         </div>

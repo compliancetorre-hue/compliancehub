@@ -45,15 +45,15 @@ function renderDenunciasAls() {
     const identificado = (d.nome || d.telefone || d.email) ? '👤 Identificada' : '🕵️ Anônima';
     const respondida = d.resposta ? '✉️ Respondida' : '⏳ Pendente';
     return `<tr>
-      <td style="font-family:'DM Mono',monospace;font-size:.8rem">${d.proto||'—'}</td>
-      <td>${tipos || '—'}</td>
-      <td>${d.setor || '—'}</td>
-      <td>${d.denunciado || '—'}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:.8rem">${escapeHtml(d.proto||'—')}</td>
+      <td>${escapeHtml(tipos || '—')}</td>
+      <td>${escapeHtml(d.setor || '—')}</td>
+      <td>${escapeHtml(d.denunciado || '—')}</td>
       <td>${d.criadoEm ? formatDate(d.criadoEm.split('T')[0]) : '—'}</td>
       <td>${identificado}</td>
       <td>${statusBadge(d.status)}<div style="font-size:.7rem;color:var(--text-muted);margin-top:2px">${respondida}</div></td>
       <td style="min-width:120px">${d.criadoEm ? slaBar(d.criadoEm.split('T')[0], d.status) : '—'}</td>
-      <td>${d.resp || '—'}</td>
+      <td>${escapeHtml(d.resp || '—')}</td>
       <td>
         <button class="btn btn-outline btn-sm" onclick="openAlsDetail(${d.id})">👁️ Ver</button>
       </td>

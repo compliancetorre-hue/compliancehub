@@ -202,6 +202,17 @@ function enterApp(user) {
   }, 50);
 }
 
+// Apaga do navegador as cópias locais de dados sensíveis (denúncias, funcionários,
+// usuários, logs). Sem isso, num computador compartilhado (loja), qualquer um
+// lia tudo pelo DevTools mesmo depois do logout. Os dados voltam da nuvem no
+// próximo login. Preferências inofensivas (tema, branding, painel recolhido) ficam.
+function _limparDadosSensiveisLocais() {
+  ['compliance_hub_db_v5','ch_funcionarios_v1','ch_audit_logs_v1','ch_usuarios_v1','ch_permissoes_v1','sb_anon_key_override']
+    .forEach(k => { try { localStorage.removeItem(k); } catch(e){} });
+  try { if(typeof DB_FUNC !== 'undefined') DB_FUNC = []; if(typeof _funcCarregado !== 'undefined') _funcCarregado = false; } catch(e){}
+  try { if(typeof chatFecharFloat === 'function') chatFecharFloat(); } catch(e){}
+}
+
 function doLogout() {
   if(!confirm('Deseja realmente sair do sistema?')) return;
   auditLog('logout', 'sistema', 'Logout realizado');
@@ -209,6 +220,7 @@ function doLogout() {
   _clearSession();
   sessionStorage.removeItem('compliance_user');
   sessionStorage.removeItem('ch_app_token');
+  _limparDadosSensiveisLocais();
 
   // Reset form
   document.getElementById('login-email').value = '';

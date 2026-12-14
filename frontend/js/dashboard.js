@@ -22,14 +22,14 @@ function openDashDrill(type) {
     rows = items.length ? items.map(r => {
       const nv = nivelRisco(r.prob, r.impacto);
       return `<tr>
-        <td style="font-weight:700;font-size:.84rem;max-width:220px">${r.desc||'—'}</td>
-        <td style="font-size:.78rem">${r.unidade||r.filial||'—'}</td>
-        <td style="font-size:.78rem">${r.cat||'—'}</td>
-        <td style="font-size:.78rem">${r.setor||'—'}</td>
+        <td style="font-weight:700;font-size:.84rem;max-width:220px">${escapeHtml(r.desc||'—')}</td>
+        <td style="font-size:.78rem">${escapeHtml(r.unidade||r.filial||'—')}</td>
+        <td style="font-size:.78rem">${escapeHtml(r.cat||'—')}</td>
+        <td style="font-size:.78rem">${escapeHtml(r.setor||'—')}</td>
         <td style="text-align:center;font-weight:700">${r.prob}</td>
         <td style="text-align:center;font-weight:700">${r.impacto}</td>
         <td><span style="background:${nvCor[nv]}22;color:${nvCor[nv]};padding:2px 8px;border-radius:10px;font-size:.73rem;font-weight:700">${nv}</span></td>
-        <td style="font-size:.75rem;max-width:180px">${r.controle||'—'}</td>
+        <td style="font-size:.75rem;max-width:180px">${escapeHtml(r.controle||'—')}</td>
       </tr>`;
     }).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--text-muted)">Nenhum risco cadastrado.</td></tr>';
 
@@ -43,10 +43,10 @@ function openDashDrill(type) {
     rows = items.length ? items.map(p => {
       const st = p.status||'Não Iniciado';
       return `<tr>
-        <td style="font-weight:700;font-size:.84rem;max-width:240px">${p.titulo||'—'}</td>
-        <td style="font-size:.78rem">${p.resp||'—'}</td>
+        <td style="font-weight:700;font-size:.84rem;max-width:240px">${escapeHtml(p.titulo||'—')}</td>
+        <td style="font-size:.78rem">${escapeHtml(p.resp||'—')}</td>
         <td>${prazoChip(p.prazo)}</td>
-        <td><span style="background:${stCor[st]||'#94a3b8'}22;color:${stCor[st]||'#94a3b8'};padding:2px 8px;border-radius:10px;font-size:.73rem;font-weight:700">${st}</span></td>
+        <td><span style="background:${stCor[st]||'#94a3b8'}22;color:${stCor[st]||'#94a3b8'};padding:2px 8px;border-radius:10px;font-size:.73rem;font-weight:700">${escapeHtml(st)}</span></td>
         <td style="min-width:80px">${progBar(p.prog||0)}</td>
       </tr>`;
     }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Nenhum plano cadastrado.</td></tr>';
@@ -64,10 +64,10 @@ function openDashDrill(type) {
       const st = p.status||'Não Iniciado';
       const stCor = {'Não Iniciado':'#94a3b8','Em Andamento':'#3b82f6','Concluído':'#00c49a','Vencido':'#ef4444'};
       return `<tr>
-        <td style="font-weight:700;font-size:.84rem;max-width:240px">${p.titulo||'—'}</td>
-        <td style="font-size:.78rem">${p.resp||'—'}</td>
+        <td style="font-weight:700;font-size:.84rem;max-width:240px">${escapeHtml(p.titulo||'—')}</td>
+        <td style="font-size:.78rem">${escapeHtml(p.resp||'—')}</td>
         <td>${prazoChip(p.prazo)}</td>
-        <td><span style="background:${stCor[st]||'#94a3b8'}22;color:${stCor[st]||'#94a3b8'};padding:2px 8px;border-radius:10px;font-size:.73rem;font-weight:700">${st}</span></td>
+        <td><span style="background:${stCor[st]||'#94a3b8'}22;color:${stCor[st]||'#94a3b8'};padding:2px 8px;border-radius:10px;font-size:.73rem;font-weight:700">${escapeHtml(st)}</span></td>
         <td style="min-width:80px">${progBar(p.prog||0)}</td>
       </tr>`;
     }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Nenhuma ação vencida.</td></tr>';
@@ -220,7 +220,7 @@ function renderDashboard() {
   } else {
     document.getElementById('dash-empty-acao').style.display = 'none';
     tbAc.innerHTML = acUrg.map(p =>
-      `<tr style="cursor:pointer" onclick="_dashIrParaRmPlano(${p.riscoId})" title="Ver no Mapa de Risco"><td><strong>${p.titulo}</strong></td><td>${p.resp}</td><td>${prazoChip(p.prazo)}</td><td>${statusBadge(p.status)}</td></tr>`
+      `<tr style="cursor:pointer" onclick="_dashIrParaRmPlano(${p.riscoId})" title="Ver no Mapa de Risco"><td><strong>${escapeHtml(p.titulo)}</strong></td><td>${escapeHtml(p.resp)}</td><td>${prazoChip(p.prazo)}</td><td>${statusBadge(p.status)}</td></tr>`
     ).join('');
   }
 }

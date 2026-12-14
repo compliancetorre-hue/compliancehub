@@ -575,18 +575,18 @@ function renderUsersModal() {
     const isBuiltin = builtinEmails.includes(u.email);
     const isAdminUser = u.email === 'admin@torre.com.br';
     return `<div class="user-mgmt-card">
-      <div class="perm-avatar" style="background:${u.cor||'#64748b'}">${u.avatar||'??'}</div>
+      <div class="perm-avatar" style="background:${escapeHtml(u.cor||'#64748b')}">${escapeHtml(u.avatar||'??')}</div>
       <div style="flex:1;min-width:0">
-        <div style="font-weight:700;font-size:.88rem">${u.nome}</div>
-        <div style="font-size:.75rem;color:var(--text-muted)">${u.email}</div>
+        <div style="font-weight:700;font-size:.88rem">${escapeHtml(u.nome)}</div>
+        <div style="font-size:.75rem;color:var(--text-muted)">${escapeHtml(u.email)}</div>
         <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
-          <span style="background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:700">${u.perfil}</span>
+          <span style="background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:700">${escapeHtml(u.perfil)}</span>
           ${isBuiltin?'<span style="background:#fef9c3;color:#854d0e;padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:700">Padrão</span>':'<span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:700">Criado</span>'}
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-direction:column;align-items:flex-end">
-        ${!isAdminUser?`<button onclick="abrirAlterarSenha('${u.email}','${u.nome}')" class="btn btn-outline btn-sm" style="font-size:.73rem;white-space:nowrap">🔑 Alterar Senha</button>`:''}
-        ${!isBuiltin?`<button onclick="confirmarExcluirUsuario('${u.email}','${u.nome}')" class="btn btn-danger btn-sm" style="font-size:.73rem">🗑 Excluir</button>`:''}
+        ${!isAdminUser?`<button onclick="abrirAlterarSenha('${escJsAttr(u.email)}','${escJsAttr(u.nome)}')" class="btn btn-outline btn-sm" style="font-size:.73rem;white-space:nowrap">🔑 Alterar Senha</button>`:''}
+        ${!isBuiltin?`<button onclick="confirmarExcluirUsuario('${escJsAttr(u.email)}','${escJsAttr(u.nome)}')" class="btn btn-danger btn-sm" style="font-size:.73rem">🗑 Excluir</button>`:''}
       </div>
     </div>`;
   }).join('');
@@ -629,7 +629,7 @@ function _renderNovoUserPerms(perfil) {
         const checked=defaultPerms.includes(m.id);
         return `<label style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;border:1px solid ${checked?'var(--accent)':'var(--border)'};background:${checked?'rgba(0,196,154,.06)':'var(--card)'};cursor:pointer;font-size:.78rem;font-weight:600;transition:all .15s">
           <input type="checkbox" id="nu-perm-${m.id}" ${checked?'checked':''} style="width:15px;height:15px;accent-color:var(--primary)">
-          ${m.icon} ${m.label}${m.restrito?'<span style="font-size:.65rem;color:#9333ea;margin-left:auto">🔒</span>':''}
+          ${m.icon} ${escapeHtml(m.label)}${m.restrito?'<span style="font-size:.65rem;color:#9333ea;margin-left:auto">🔒</span>':''}
         </label>`;
       }).join('')}
     </div>`;
@@ -974,19 +974,19 @@ function renderPermModal() {
 
     return `
     <div class="perm-user-card" id="perm-card-${user.email.replace('@','_').replace('.','_')}">
-      <div class="perm-avatar" style="background:${user.cor}">${user.avatar}</div>
+      <div class="perm-avatar" style="background:${escapeHtml(user.cor)}">${escapeHtml(user.avatar)}</div>
       <div style="flex:1;min-width:0">
-        <div style="font-weight:700;font-size:.9rem">${user.nome}</div>
-        <div style="font-size:.75rem;color:var(--text-muted)">${user.email} · <em>${user.perfil}</em></div>
+        <div style="font-weight:700;font-size:.9rem">${escapeHtml(user.nome)}</div>
+        <div style="font-size:.75rem;color:var(--text-muted)">${escapeHtml(user.email)} · <em>${escapeHtml(user.perfil)}</em></div>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
-        <button onclick="permExpandir('${user.email}')" class="btn btn-outline btn-sm" style="font-size:.75rem">
+        <button onclick="permExpandir('${escJsAttr(user.email)}')" class="btn btn-outline btn-sm" style="font-size:.75rem">
           ⚙️ Configurar módulos
         </button>
-        <button onclick="permDarTudo('${user.email}')" class="btn btn-outline btn-sm" style="font-size:.75rem;color:var(--accent)">
+        <button onclick="permDarTudo('${escJsAttr(user.email)}')" class="btn btn-outline btn-sm" style="font-size:.75rem;color:var(--accent)">
           ✅ Liberar tudo
         </button>
-        <button onclick="permRevogarTudo('${user.email}')" class="btn btn-danger btn-sm" style="font-size:.75rem">
+        <button onclick="permRevogarTudo('${escJsAttr(user.email)}')" class="btn btn-danger btn-sm" style="font-size:.75rem">
           🚫 Revogar tudo
         </button>
       </div>
@@ -1011,7 +1011,7 @@ function renderPermModulos(email, perms) {
               onclick="permToggle('${email}','${m.id}')">
               <span style="font-size:1.1rem">${m.icon}</span>
               <div style="flex:1;min-width:0">
-                <div style="font-size:.8rem;font-weight:700">${m.label}</div>
+                <div style="font-size:.8rem;font-weight:700">${escapeHtml(m.label)}</div>
                 ${m.restrito?'<div style="font-size:.68rem;color:#9333ea;font-weight:600">🔒 Acesso restrito</div>':''}
               </div>
               <button class="perm-toggle ${tem?'on':'off'}" onclick="event.stopPropagation();permToggle('${email}','${m.id}')"></button>

@@ -17,13 +17,13 @@ function renderRiscos() {
     const niv = nivelRisco(r.prob, r.impacto);
     const score = r.prob * r.impacto;
     return `<tr>
-      <td><strong>${r.desc}</strong></td>
-      <td>${r.cat}</td>
-      <td>${r.filial}<br><small style="color:var(--text-muted)">${r.setor}</small></td>
+      <td><strong>${escapeHtml(r.desc)}</strong></td>
+      <td>${escapeHtml(r.cat)}</td>
+      <td>${escapeHtml(r.filial)}<br><small style="color:var(--text-muted)">${escapeHtml(r.setor)}</small></td>
       <td style="text-align:center">${r.prob}/5</td>
       <td style="text-align:center">${r.impacto}/5</td>
       <td><span style="font-weight:700">${score}</span> ${statusBadge(niv)}</td>
-      <td style="max-width:180px;font-size:.82rem">${r.controle||'—'}</td>
+      <td style="max-width:180px;font-size:.82rem">${escapeHtml(r.controle||'—')}</td>
       <td>
         <button class="btn btn-outline btn-sm" onclick="editRisco(${r.id})">✏️</button>
         <button class="btn btn-danger btn-sm" onclick="delRisco(${r.id})">🗑</button>
@@ -140,11 +140,11 @@ function renderControles() {
   if(items.length === 0) { tb.innerHTML = '<tr><td colspan="9" class="empty"><div class="ico">🔒</div>Nenhum controle encontrado.</td></tr>'; return; }
   const progClass = v => v >= 100 ? 'teal' : v >= 50 ? 'teal' : 'amber';
   tb.innerHTML = items.map(c => `<tr>
-    <td><strong>${c.nome}</strong><br><small style="color:var(--text-muted)">${c.desc||''}</small></td>
-    <td>${c.tipo}</td>
-    <td>${c.filial}<br><small style="color:var(--text-muted)">${c.setor}</small></td>
-    <td>${c.resp}</td>
-    <td>${c.period}</td>
+    <td><strong>${escapeHtml(c.nome)}</strong><br><small style="color:var(--text-muted)">${escapeHtml(c.desc||'')}</small></td>
+    <td>${escapeHtml(c.tipo)}</td>
+    <td>${escapeHtml(c.filial)}<br><small style="color:var(--text-muted)">${escapeHtml(c.setor)}</small></td>
+    <td>${escapeHtml(c.resp)}</td>
+    <td>${escapeHtml(c.period)}</td>
     <td>${prazoChip(c.prazo)}</td>
     <td>${statusBadge(c.status)}</td>
     <td>${progBar(c.prog||0, c.status==='Vencido'?'red':progClass(c.prog||0))}</td>
@@ -241,10 +241,10 @@ function renderPlanos() {
   tb.innerHTML = items.map(p => {
     const pc = p.status==='Vencido'?'red':p.prio==='Crítica'?'red':p.prio==='Alta'?'amber':'teal';
     return `<tr>
-      <td><strong>${p.titulo}</strong>${p.desc?`<br><small style="color:var(--text-muted)">${p.desc}</small>`:''}</td>
-      <td>${p.origem}</td>
-      <td>${p.filial}<br><small style="color:var(--text-muted)">${p.setor}</small></td>
-      <td>${p.resp}</td>
+      <td><strong>${escapeHtml(p.titulo)}</strong>${p.desc?`<br><small style="color:var(--text-muted)">${escapeHtml(p.desc)}</small>`:''}</td>
+      <td>${escapeHtml(p.origem)}</td>
+      <td>${escapeHtml(p.filial)}<br><small style="color:var(--text-muted)">${escapeHtml(p.setor)}</small></td>
+      <td>${escapeHtml(p.resp)}</td>
       <td>${prazoChip(p.prazo)}</td>
       <td>${statusBadge(p.prio)}</td>
       <td>${statusBadge(p.status)}</td>
@@ -371,7 +371,7 @@ function _rmRenderBody() {
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
       <span style="font-size:1.3rem">${u.icon}</span>
       <strong style="color:var(--primary)">${u.id}</strong>
-      <span style="background:${u.cor};color:#fff;padding:2px 9px;border-radius:20px;font-size:.73rem;font-weight:700">${riscos.length} riscos</span>
+      <span style="background:${escapeHtml(u.cor)};color:#fff;padding:2px 9px;border-radius:20px;font-size:.73rem;font-weight:700">${riscos.length} riscos</span>
       <div class="rm-subtabs" style="margin-left:auto;margin-bottom:0">
         <button class="rm-subtab${_rmTab==='riscos'?' active':''}" data-tab="riscos" onclick="_rmSetTab('riscos')">🎯 Riscos</button>
         <button class="rm-subtab${_rmTab==='planos'?' active':''}" data-tab="planos" onclick="_rmSetTab('planos')">📋 Planos de Ação</button>
@@ -399,13 +399,13 @@ function _rmHtmlRiscos(riscos) {
       const cnt=(DB.rmPlanos||[]).filter(p=>p.riscoId===r.id).length;
       return `<tr>
         <td style="font-family:'DM Mono',monospace;font-size:.76rem;color:var(--text-muted)">#${r.id}</td>
-        <td style="max-width:240px;font-size:.84rem;font-weight:600">${r.desc}</td>
-        <td style="font-size:.75rem">${r.cat}</td>
-        <td style="font-size:.78rem">${r.setor||'—'}</td>
+        <td style="max-width:240px;font-size:.84rem;font-weight:600">${escapeHtml(r.desc)}</td>
+        <td style="font-size:.75rem">${escapeHtml(r.cat)}</td>
+        <td style="font-size:.78rem">${escapeHtml(r.setor||'—')}</td>
         <td style="text-align:center;font-weight:700">${r.prob}</td>
         <td style="text-align:center;font-weight:700">${r.impacto}</td>
         <td><span style="background:${cor};color:#fff;padding:2px 9px;border-radius:20px;font-size:.75rem;font-weight:700">${r.prob*r.impacto} ${nv}</span></td>
-        <td style="font-size:.78rem;max-width:150px">${r.controle||'—'}<div style="font-size:.68rem;color:var(--text-muted);margin-top:2px">🛡️ Eficácia: ${eficacia}</div></td>
+        <td style="font-size:.78rem;max-width:150px">${escapeHtml(r.controle||'—')}<div style="font-size:.68rem;color:var(--text-muted);margin-top:2px">🛡️ Eficácia: ${escapeHtml(eficacia)}</div></td>
         <td><span style="background:${corResidual};color:#fff;padding:2px 9px;border-radius:20px;font-size:.75rem;font-weight:700">${scoreResidual} ${nvResidual}</span></td>
         <td><span style="font-size:.78rem;color:var(--text-muted)">${cnt}</span>
           <button class="btn btn-outline btn-sm" style="padding:2px 7px;font-size:.71rem;margin-left:3px" onclick="rmNovoPlano(${r.id})">+ Ação</button>
@@ -431,7 +431,7 @@ function _rmHtmlPlanos(riscos, planos) {
     return `<div style="margin-bottom:16px">
       <div style="display:flex;align-items:center;gap:7px;margin-bottom:7px;padding-bottom:5px;border-bottom:2px solid ${cor}">
         <span style="background:${cor};color:#fff;padding:1px 7px;border-radius:4px;font-size:.71rem;font-weight:700">${nv}</span>
-        <strong style="font-size:.88rem;color:var(--primary)">${r.desc}</strong>
+        <strong style="font-size:.88rem;color:var(--primary)">${escapeHtml(r.desc)}</strong>
       </div>
       ${rPlanos.map(pl=>{
         const dias=pl.prazo?Math.ceil((new Date(pl.prazo)-new Date())/86400000):null;
@@ -439,12 +439,12 @@ function _rmHtmlPlanos(riscos, planos) {
         return `<div class="plan-card">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
             <div style="flex:1">
-              <div class="plan-card-title">${pl.titulo}</div>
+              <div class="plan-card-title">${escapeHtml(pl.titulo)}</div>
               <div class="plan-card-meta">
-                <span>👤 ${pl.resp}</span>
+                <span>👤 ${escapeHtml(pl.resp)}</span>
                 <span>📅 ${pl.prazo||'—'}</span>
                 ${dias!==null?`<span style="color:${dias<0?'#ef4444':dias<=7?'#f59e0b':'#10b981'}">${dias<0?'⚠️ '+Math.abs(dias)+'d vencido':'⏳ '+dias+'d'}</span>`:''}
-                <span style="background:${sc};color:#fff;padding:1px 7px;border-radius:10px;font-size:.71rem">${pl.status}</span>
+                <span style="background:${sc};color:#fff;padding:1px 7px;border-radius:10px;font-size:.71rem">${escapeHtml(pl.status)}</span>
               </div>
             </div>
             <div style="display:flex;gap:3px">
@@ -622,9 +622,9 @@ function _rmAndRender(){
   const lista = (pl ? _rmAndParse(pl.andamento) : _rmAndNovos).slice().sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')));
   box.innerHTML = lista.length ? lista.map(o=>{
     const ti = RM_AND_TIPOS[o.tipo] || { lbl:o.tipo, cor:'#64748b', ic:'📌' };
-    return `<div style="border:1px solid #e2e8f0;border-left:3px solid ${ti.cor};border-radius:8px;padding:8px 10px;margin-bottom:8px">
+    return `<div style="border:1px solid #e2e8f0;border-left:3px solid ${escapeHtml(ti.cor)};border-radius:8px;padding:8px 10px;margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <span style="font-weight:700;font-size:.82rem;color:${ti.cor}">${ti.ic} ${ti.lbl}</span>
+        <span style="font-weight:700;font-size:.82rem;color:${escapeHtml(ti.cor)}">${ti.ic} ${ti.lbl}</span>
         <div style="display:flex;align-items:center;gap:8px">
           <span style="font-size:.72rem;color:#94a3b8">${o.data?escapeHtml(String(o.data).split('T')[0]):'registro anterior'}${o.autor?' · '+escapeHtml(o.autor):''}</span>
           <button type="button" onclick="rmDelAndamento('${escapeHtml(o.id)}')" title="Excluir registro" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:.95rem;line-height:1">🗑️</button>
@@ -932,7 +932,7 @@ function rmRenderUnitsList() {
         <div style="font-weight:700;font-size:.88rem;color:var(--primary)">${u.id}</div>
         <div style="font-size:.75rem;color:var(--text-muted)">${cnt} risco${cnt!==1?'s':''}</div>
       </div>
-      <div style="width:14px;height:14px;border-radius:50%;background:${u.cor};flex-shrink:0"></div>
+      <div style="width:14px;height:14px;border-radius:50%;background:${escapeHtml(u.cor)};flex-shrink:0"></div>
       ${cnt===0 ? `<button onclick="rmDeleteUnit(${i})" class="btn btn-danger btn-sm" title="Excluir unidade">🗑</button>` : `<span style="font-size:.72rem;color:var(--text-muted);padding:2px 7px;border:1px solid var(--border);border-radius:4px" title="Tem riscos — esvazie antes de excluir">🔒</span>`}
     </div>`;
   }).join('');

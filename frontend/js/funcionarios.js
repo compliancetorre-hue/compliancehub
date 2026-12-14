@@ -483,7 +483,7 @@ function funcHtmlTabela(lista, aba){
   }
   // Só os campos DESTACADOS aparecem na tabela: matrícula, nome, filial, função
   // e admissão. O restante (seção, situação) abre ao clicar no nome.
-  const linhas = lista.map(f=>`<tr style="cursor:pointer" onclick="funcAbrirDetalhe('${escapeHtml(f.matricula)}')" title="Ver todos os dados">
+  const linhas = lista.map(f=>`<tr style="cursor:pointer" onclick="funcAbrirDetalhe('${escJsAttr(f.matricula)}')" title="Ver todos os dados">
     <td><strong style="font-family:'DM Mono',monospace;font-size:.85rem;color:var(--primary)">${escapeHtml(f.matricula)}</strong></td>
     <td><strong style="font-size:.9rem;color:var(--primary);text-decoration:underline;text-decoration-color:#cbd5e1">${escapeHtml(f.nome)}</strong></td>
     <td><span style="display:inline-block;background:var(--primary);color:#fff;padding:2px 9px;border-radius:20px;font-size:.76rem;font-weight:600">${escapeHtml(funcFilialLabel(f.filial))}</span>${(f.historicoFilial||[]).length?` <span title="Mudou de filial ${f.historicoFilial.length}x — veja o histórico na ficha" style="font-size:.8rem">🔀</span>`:''}</td>
@@ -527,7 +527,7 @@ function funcHtmlOcorrencias(){
   const linhas = lista.map(({o,mat,nome,filial})=>{
     const ti = FUNC_OC_TIPOS[o.tipo] || { lbl:o.tipo, cor:'#64748b', ic:'📌' };
     const mtv = String(o.motivo||'');
-    return `<tr style="cursor:pointer" onclick="funcAbrirDetalhe('${escapeHtml(mat)}')" title="Abrir ficha do funcionário">
+    return `<tr style="cursor:pointer" onclick="funcAbrirDetalhe('${escJsAttr(mat)}')" title="Abrir ficha do funcionário">
       <td><strong style="font-size:.82rem;white-space:nowrap">${escapeHtml(String(o.data||'').split('T')[0])}</strong></td>
       <td><span style="font-family:'DM Mono',monospace;font-size:.82rem;font-weight:700;color:var(--primary)">Nº ${o.numero||'—'}</span></td>
       <td><strong style="font-size:.88rem;color:var(--primary);text-decoration:underline;text-decoration-color:#cbd5e1">${escapeHtml(nome)}</strong><br><span style="font-size:.72rem;color:var(--text-muted);font-family:'DM Mono',monospace">${escapeHtml(mat)}</span></td>
@@ -581,7 +581,7 @@ function funcAbrirDetalhe(matricula){
         <span style="font-weight:700;font-size:.82rem;color:${ti.cor}">${ti.ic} ${ti.lbl}${o.numero?` <span style="background:${ti.cor}1a;color:${ti.cor};font-size:.68rem;padding:1px 6px;border-radius:20px;margin-left:2px">Nº ${o.numero}</span>`:''}</span>
         <div style="display:flex;align-items:center;gap:8px">
           <span style="font-size:.72rem;color:#94a3b8">${escapeHtml(String(o.data||'').split('T')[0])}${o.autor?' · '+escapeHtml(o.autor):''}</span>
-          <button onclick="funcDelOcorrencia('${mat}','${escapeHtml(o.id)}')" title="Excluir registro" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:.95rem;line-height:1">🗑️</button>
+          <button onclick="funcDelOcorrencia('${escJsAttr(f.matricula)}','${escJsAttr(o.id)}')" title="Excluir registro" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:.95rem;line-height:1">🗑️</button>
         </div>
       </div>
       <div style="font-size:.82rem;color:#334155;margin-top:4px;white-space:pre-wrap">${escapeHtml(o.motivo)}</div>
@@ -640,7 +640,7 @@ function funcAbrirDetalhe(matricula){
             ${btnTipo('advertencia')}${btnTipo('reciclagem')}${btnTipo('suspensao')}${btnTipo('observacao')}
           </div>
           <textarea id="func-oc-motivo" placeholder="Escreva o motivo / a observação do registro..." style="width:100%;min-height:72px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:.85rem;font-family:inherit;resize:vertical;box-sizing:border-box"></textarea>
-          <button type="button" class="btn btn-accent" style="margin-top:10px;width:100%;justify-content:center" onclick="funcAddOcorrencia('${mat}')">✅ Confirmar registro</button>
+          <button type="button" class="btn btn-accent" style="margin-top:10px;width:100%;justify-content:center" onclick="funcAddOcorrencia('${escJsAttr(f.matricula)}')">✅ Confirmar registro</button>
         </div>
       </div>
     </div>`;

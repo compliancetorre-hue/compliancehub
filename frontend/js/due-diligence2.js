@@ -1623,7 +1623,7 @@ const DD2_SOCIOS_MAX=5;
 // detalhes/limitações: supabase/functions/dd2-socio-empresas/index.ts.
 async function dd2FetchEmpresasVinculadas(nome){
   const url=`${SUPABASE_URL}/functions/v1/dd2-socio-empresas?nome=${encodeURIComponent(nome)}`;
-  const r=await fetch(url,{headers:{'apikey':SUPABASE_ANON,'Authorization':'Bearer '+SUPABASE_ANON},signal:AbortSignal.timeout(15000)});
+  const r=await fetch(url,{headers:_efH(),signal:AbortSignal.timeout(15000)}); // _efH() leva o x-app-token (a função agora exige login)
   if(!r.ok) throw new Error('HTTP '+r.status);
   const d=await r.json();
   return Array.isArray(d?.empresas)?d.empresas:[];

@@ -336,11 +336,11 @@ function buildImportPreview(rawRows) {
     return `<tr ${statusClass}>
       <td>${situacao}</td>
       <td style="font-family:monospace">${r.id}</td>
-      <td style="font-family:monospace;font-size:.8rem">${r.proto}</td>
+      <td style="font-family:monospace;font-size:.8rem">${escapeHtml(r.proto)}</td>
       <td>${formatDate(r.data)}</td>
-      <td style="font-size:.82rem">${r.filial||'—'}</td>
-      <td style="font-size:.82rem">${r.setor||'—'}</td>
-      <td style="font-size:.8rem;max-width:140px">${r.cat}</td>
+      <td style="font-size:.82rem">${escapeHtml(r.filial||'—')}</td>
+      <td style="font-size:.82rem">${escapeHtml(r.setor||'—')}</td>
+      <td style="font-size:.8rem;max-width:140px">${escapeHtml(r.cat)}</td>
       <td>${perigoBadge(r.perigo)}</td>
       <td>${statusBadge(r.status)}</td>
       <td style="font-size:.78rem;max-width:220px;color:var(--text-muted)">${(r.relato||'').substring(0,120)}${r.relato && r.relato.length>120?'…':''}</td>

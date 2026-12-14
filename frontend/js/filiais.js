@@ -33,7 +33,7 @@ function renderFiliais() {
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
         <div style="width:44px;height:44px;border-radius:10px;background:rgba(0,196,154,.1);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0">🏢</div>
         <div>
-          <div style="font-weight:700;font-size:.94rem;color:var(--primary)">${f.nome}</div>
+          <div style="font-weight:700;font-size:.94rem;color:var(--primary)">${escapeHtml(f.nome)}</div>
           <div style="font-size:.76rem;color:var(--text-muted)">${f.cidade} · ${f.cnpj}</div>
         </div>
       </div>

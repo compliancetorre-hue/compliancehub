@@ -75,13 +75,13 @@ function globalSearchInput(raw) {
 
   box.innerHTML = grupos.map(g => `
     <div class="gs-group">
-      <div class="gs-group-title">${g.icon} ${g.label}</div>
+      <div class="gs-group-title">${g.icon} ${escapeHtml(g.label)}</div>
       ${g.items.map(item => `
-        <div class="gs-item" onclick="_gsNavigate('${g.modulo}')">
+        <div class="gs-item" onclick="_gsNavigate('${escJsAttr(g.modulo)}')">
           <div class="gs-item-title">${escapeHtml(g.titulo(item))}</div>
           ${g.sub(item) ? `<div class="gs-item-sub">${escapeHtml(g.sub(item))}</div>` : ''}
         </div>`).join('')}
-      ${g.total > g.items.length ? `<div class="gs-more">+${g.total-g.items.length} mais em ${g.label}</div>` : ''}
+      ${g.total > g.items.length ? `<div class="gs-more">+${g.total-g.items.length} mais em ${escapeHtml(g.label)}</div>` : ''}
     </div>`).join('');
   box.classList.add('open');
 }
