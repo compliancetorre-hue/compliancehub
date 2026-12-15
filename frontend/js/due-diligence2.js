@@ -54,9 +54,10 @@ function dd2Chamar(rota,params,timeoutMs=12000){
     .then(d=>Array.isArray(d)?d:[]);
 }
 
+let dd2ListaSujaInfo = null; // {itens, atualizacao, baixadoEm} da última leitura da Lista Suja
 let dd2JudicialData = [];
 let dd2CadastralData = null;
-let dd2SancoesData = {ceis:[],cnep:[],leniencia:[],cepim:[],ceaf:[],internacional:[]};
+let dd2SancoesData = {ceis:[],cnep:[],leniencia:[],cepim:[],ceaf:[],internacional:[],listasuja:[]};
 let dd2PepData = [];
 let dd2PepFalhou = false;
 let dd2ContratosData = [];
@@ -149,7 +150,7 @@ async function dd2Iniciar(){
   document.getElementById('dd2-sec-midia').style.display=scMid?'block':'none';
   document.getElementById('dd2-sec-bolsa').style.display=scBolsa?'block':'none';
   dd2SetProgress(5);
-  dd2JudicialData=[];dd2CadastralData=null;dd2SancoesData={ceis:[],cnep:[],leniencia:[],cepim:[],ceaf:[],tcu:[],internacional:[]};dd2PepData=[];dd2PepFalhou=false;dd2MidiaData=[];dd2MidiaFalhou=false;dd2DiariosData=[];dd2BolsaData=[];dd2SociosData=[];dd2SociosFalhou=false;dd2JudicialNomesAlvo=[];dd2ContratosData=[];dd2ContratosFalhou=false;
+  dd2JudicialData=[];dd2CadastralData=null;dd2SancoesData={ceis:[],cnep:[],leniencia:[],cepim:[],ceaf:[],tcu:[],internacional:[],listasuja:[]};dd2PepData=[];dd2PepFalhou=false;dd2MidiaData=[];dd2MidiaFalhou=false;dd2DiariosData=[];dd2BolsaData=[];dd2SociosData=[];dd2SociosFalhou=false;dd2JudicialNomesAlvo=[];dd2ContratosData=[];dd2ContratosFalhou=false;
   dd2JudicialCtx=null;dd2TodosProcessosData=null;dd2TodosProcessosCarregando=false;
   if(document.getElementById('dd2-jud-tab-recentes')) dd2AbaJudicial('recentes');
   const elEmp=document.getElementById('dd2-judicial-empresa-content'), elSoc=document.getElementById('dd2-judicial-socios-content');
@@ -299,8 +300,9 @@ async function dd2Iniciar(){
           (!semDoc&&tipo==='cpf')?chamar('ceaf','cpfSancionado='+doc):Promise.resolve([]),
           nomeParaSancao?dd2FetchSanctionsNetwork(nomeParaSancao):Promise.resolve([]),
           semDoc?Promise.resolve([]):dd2FetchTCUInidoneos().then(items=>dd2TcuPorDocumento(items,doc)),
+          semDoc?Promise.resolve([]):lsCarregar().then(l=>{dd2ListaSujaInfo=l;return lsPorDocumento(l,doc);}),
         ]).then(resultados=>[resultados,nomeParaSancao]);
-      }).then(([[ceisRes,cnepRes,lenRes,cepimRes,ceafRes,intRes,tcuRes],nomeParaSancao])=>{
+      }).then(([[ceisRes,cnepRes,lenRes,cepimRes,ceafRes,intRes,tcuRes,lsRes],nomeParaSancao])=>{
         const pega=r=>r.status==='fulfilled'&&Array.isArray(r.value)?r.value:[];
         dd2SancoesData={
           ceis:pega(ceisRes),cnep:pega(cnepRes),leniencia:pega(lenRes),cepim:pega(cepimRes),ceaf:pega(ceafRes),
@@ -308,6 +310,8 @@ async function dd2Iniciar(){
           internacional:dd2FiltrarRuidoSancoesIntl(pega(intRes),nomeParaSancao),
           ceisFalhou:!semDoc&&ceisRes.status==='rejected',cnepFalhou:!semDoc&&cnepRes.status==='rejected',
           tcuFalhou:!semDoc&&tcuRes.status==='rejected',
+          listasuja:pega(lsRes),
+          listasujaFalhou:!semDoc&&lsRes.status==='rejected',
           semDocumento:semDoc,
         };
         dd2SetStep('sancoes',(!semDoc&&ceisRes.status==='rejected'&&cnepRes.status==='rejected')?'error':'done');dd2SetProgress(65);
@@ -1475,6 +1479,19 @@ function dd2MotivoSancaoHTML(item,base){
       ${p.paginaDOU?`<div><b>Diário Oficial:</b> página ${escapeHtml(p.paginaDOU)}${p.secaoDOU?', seção '+escapeHtml(p.secaoDOU):''}</div>`:''}
     `;
   }
+  if(base==='Lista Suja'){
+    return `
+      <div><b>Empregador na lista:</b> ${escapeHtml(item.nome)||'—'} (${escapeHtml(item.doc)})${item._match==='raiz'?' — <b>não é o mesmo CNPJ pesquisado</b>, é outro estabelecimento com a mesma raiz':''}</div>
+      ${item.estab?`<div><b>Estabelecimento fiscalizado:</b> ${escapeHtml(item.estab)}${item.uf?' ('+escapeHtml(item.uf)+')':''}</div>`:''}
+      ${item.trab?`<div><b>Trabalhadores envolvidos:</b> ${escapeHtml(item.trab)}</div>`:''}
+      ${item.ano?`<div><b>Ano da ação fiscal:</b> ${escapeHtml(item.ano)}</div>`:''}
+      ${item.cnae?`<div><b>CNAE:</b> ${escapeHtml(item.cnae)}</div>`:''}
+      ${item.decisao?`<div><b>Decisão administrativa de procedência:</b> ${escapeHtml(item.decisao)}</div>`:''}
+      ${item.inclusao?`<div><b>Inclusão no Cadastro:</b> ${escapeHtml(item.inclusao)}</div>`:''}
+      <div style="margin-top:4px;color:#64748b">Cadastro público do MTE (Portaria Interministerial MTE/MDHC/MIR nº 18/2024). Salve o PDF oficial com a data da consulta como evidência.</div>
+      <div style="margin-top:8px"><a href="${LS_PAGINA_OFICIAL}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="dd2-link-ext" style="padding:4px 9px;font-size:.72rem">🔗 Abrir a lista oficial (PDF do MTE)</a></div>
+    `;
+  }
   if(base==='TCU'){
     return `
       <div><b>Nome na lista:</b> ${escapeHtml(item.nome)||'—'} ${item.cpf_cnpj?'('+escapeHtml(item.cpf_cnpj)+')':''}</div>
@@ -1498,6 +1515,9 @@ function dd2MotivoSancaoHTML(item,base){
 // de resposta bem diferentes entre si — essa função normaliza cada um pras
 // mesmas colunas da tabela.
 function dd2NormalizarSancao(item,base){
+  if(base==='Lista Suja'){
+    return{descricao:'Cadastro de Empregadores — trabalho análogo à escravidão'+(item._match==='raiz'?' (outro estabelecimento com a mesma raiz de CNPJ: '+item.doc+')':''),orgao:'Ministério do Trabalho e Emprego',inicio:item.inclusao||null,fim:null};
+  }
   if(base==='CEIS'||base==='CNEP'){
     return{descricao:item.tipoSancao?.descricaoPortal||item.tipoSancao?.descricaoResumida||'—',orgao:item.orgaoSancionador?.nome||'—',inicio:item.dataInicioSancao,fim:item.dataFimSancao};
   }
@@ -1519,7 +1539,7 @@ function dd2NormalizarSancao(item,base){
 }
 
 function dd2SanTotal(d){
-  return (d?.ceis||[]).length+(d?.cnep||[]).length+(d?.leniencia||[]).length+(d?.cepim||[]).length+(d?.ceaf||[]).length+(d?.tcu||[]).length+(d?.internacional||[]).length;
+  return (d?.ceis||[]).length+(d?.cnep||[]).length+(d?.leniencia||[]).length+(d?.cepim||[]).length+(d?.ceaf||[]).length+(d?.tcu||[]).length+(d?.internacional||[]).length+(d?.listasuja||[]).length;
 }
 
 function dd2RenderSancoes(d){
@@ -1527,11 +1547,14 @@ function dd2RenderSancoes(d){
   const falhouTudo=!!(d?.ceisFalhou&&d?.cnepFalhou);
   if(falhouTudo){el.innerHTML='<p style="color:#ef4444;font-weight:600">⚠️ Não foi possível consultar as bases CEIS e CNEP automaticamente no momento.</p>';return;}
   let avisos='';
-  if(d?.semDocumento) avisos+='<p style="color:#b45309;font-size:.82rem;margin-bottom:6px">⚠️ CEIS, CNEP, Leniência, CEPIM, CEAF e TCU não foram verificados — essas bases exigem CPF/CNPJ. Só a base internacional (por nome) foi consultada.</p>';
+  if(d?.semDocumento) avisos+='<p style="color:#b45309;font-size:.82rem;margin-bottom:6px">⚠️ CEIS, CNEP, Leniência, CEPIM, CEAF, TCU e Lista Suja não foram verificados — essas bases exigem CPF/CNPJ. Só a base internacional (por nome) foi consultada.</p>';
   else if(d?.ceisFalhou) avisos+='<p style="color:#b45309;font-size:.82rem;margin-bottom:6px">⚠️ Não foi possível consultar a base CEIS — resultado pode estar incompleto.</p>';
   else if(d?.cnepFalhou) avisos+='<p style="color:#b45309;font-size:.82rem;margin-bottom:6px">⚠️ Não foi possível consultar a base CNEP — resultado pode estar incompleto.</p>';
   if(d?.tcuFalhou) avisos+='<p style="color:#b45309;font-size:.82rem;margin-bottom:6px">⚠️ Não foi possível consultar a lista de inidôneos do TCU — resultado pode estar incompleto. <a href="https://portal.tcu.gov.br/responsabilizacao-publica/licitantes-inidoneas/" target="_blank" class="dd2-link-ext" style="padding:2px 8px;font-size:.72rem">🔗 Conferir manualmente</a></p>';
+  if(d?.listasujaFalhou) avisos+=`<p style="color:#b45309;font-size:.82rem;margin-bottom:6px">⚠️ Não foi possível consultar a Lista Suja do trabalho escravo (MTE) — resultado pode estar incompleto. <a href="${LS_PAGINA_OFICIAL}" target="_blank" rel="noopener" class="dd2-link-ext" style="padding:2px 8px;font-size:.72rem">🔗 Conferir manualmente</a></p>`;
+  else if(!d?.semDocumento&&dd2ListaSujaInfo) avisos+=`<p style="color:#64748b;font-size:.72rem;margin-bottom:6px">Lista Suja do trabalho escravo (MTE) consultada${lsDataLista(dd2ListaSujaInfo)?' — cadastro atualizado em '+escapeHtml(lsDataLista(dd2ListaSujaInfo)):''} (${dd2ListaSujaInfo.itens.length} empregadores).</p>`;
   const all=[
+    ...(d?.listasuja||[]).map(s=>({...dd2NormalizarSancao(s,'Lista Suja'),_base:'Lista Suja',_raw:s})),
     ...(d?.ceis||[]).map(s=>({...dd2NormalizarSancao(s,'CEIS'),_base:'CEIS',_raw:s})),
     ...(d?.cnep||[]).map(s=>({...dd2NormalizarSancao(s,'CNEP'),_base:'CNEP',_raw:s})),
     ...(d?.leniencia||[]).map(s=>({...dd2NormalizarSancao(s,'Leniência'),_base:'Leniência',_raw:s})),
@@ -1544,7 +1567,7 @@ function dd2RenderSancoes(d){
   const temIntl=all.some(s=>s._base==='Internacional');
   el.innerHTML=avisos+`<p style="font-size:.72rem;color:#94a3b8;margin-bottom:8px">Clique numa linha para ver o motivo/fundamentação completa.</p><div style="overflow-x:auto"><table class="dd2-table"><thead><tr><th></th><th>Base</th><th>Descrição</th><th>Órgão</th><th>Período</th><th>Status</th></tr></thead>
   <tbody>${all.map((s,i)=>{
-    const semVigencia=s._base==='CEPIM'||s._base==='CEAF'||s._base==='Internacional';
+    const semVigencia=s._base==='CEPIM'||s._base==='CEAF'||s._base==='Internacional'||s._base==='Lista Suja';
     // "Encerrada" só quando a data-fim já passou — uma sanção com fim em
     // data FUTURA está vigente (comum no TCU/CEIS, que publicam o prazo).
     const hoje=new Date().toISOString().slice(0,10);
@@ -1655,7 +1678,7 @@ async function dd2InvestigarSocios(socios,djenItems,docAtual){
   };
   return Promise.all(alvo.map(async s=>{
     const enc=encodeURIComponent(s.nome);
-    const [pepR,ceisR,cnepR,ceafR,intlR,tcuR,midiaR,qdR,douR,empresasR]=await Promise.allSettled([
+    const [pepR,ceisR,cnepR,ceafR,intlR,tcuR,midiaR,qdR,douR,empresasR,lsR]=await Promise.allSettled([
       dd2FetchPep(s.nome,''),
       chamar('ceis','nomeSancionado='+enc),
       chamar('cnep','nomeSancionado='+enc),
@@ -1666,6 +1689,7 @@ async function dd2InvestigarSocios(socios,djenItems,docAtual){
       dd2FetchQueridoDiario(s.nome),
       dd2FetchDOU(s.nome),
       dd2FetchEmpresasVinculadas(s.nome),
+      lsCarregar().then(l=>lsPorNome(l,s.nome,s.doc)),
     ]);
     const pega=r=>r.status==='fulfilled'&&Array.isArray(r.value)?r.value:[];
     const diarios=[
@@ -1684,13 +1708,14 @@ async function dd2InvestigarSocios(socios,djenItems,docAtual){
       ceaf:pega(ceafR).filter(x=>dd2NomesBatem(s.nome,x.punicao?.nomePunido||x.nomePunido||'')),
       intl:pega(intlR),
       tcu:pega(tcuR),
+      listasuja:pega(lsR),
       midia:pega(midiaR).slice(0,5),
       judicial:judicialDoSocio(s.nome),
       diarios:diarios.slice(0,8),
       empresasVinculadas,
       falhas:{
         pep:pepR.status==='rejected',ceis:ceisR.status==='rejected',cnep:cnepR.status==='rejected',
-        ceaf:ceafR.status==='rejected',intl:intlR.status==='rejected',tcu:tcuR.status==='rejected',midia:midiaR.status==='rejected',
+        ceaf:ceafR.status==='rejected',intl:intlR.status==='rejected',tcu:tcuR.status==='rejected',listasuja:lsR.status==='rejected',midia:midiaR.status==='rejected',
         diarios:qdR.status==='rejected'&&douR.status==='rejected',
         empresas:empresasR.status==='rejected',
       },
@@ -1699,7 +1724,7 @@ async function dd2InvestigarSocios(socios,djenItems,docAtual){
 }
 
 function dd2SocioTemAchado(s){
-  return !!(s.pep.length||s.ceis.length||s.cnep.length||s.ceaf.length||s.intl.length||s.tcu.length||s.midia.length||(s.judicial?.length)||(s.diarios?.length));
+  return !!(s.pep.length||s.ceis.length||s.cnep.length||s.ceaf.length||s.intl.length||s.tcu.length||s.listasuja?.length||s.midia.length||(s.judicial?.length)||(s.diarios?.length));
 }
 
 function dd2RenderSocios(lista){
@@ -1710,6 +1735,7 @@ function dd2RenderSocios(lista){
     if(s.ceis.length)badges.push('<span class="dd2-badge danger">CEIS</span>');
     if(s.cnep.length)badges.push('<span class="dd2-badge danger">CNEP</span>');
     if(s.tcu.length)badges.push('<span class="dd2-badge danger">TCU Inidôneo</span>');
+    if(s.listasuja?.length)badges.push('<span class="dd2-badge danger">Lista Suja (MTE)</span>');
     if(s.intl.length)badges.push('<span class="dd2-badge danger">Sanção Internacional</span>');
     if(s.ceaf.length)badges.push('<span class="dd2-badge danger">CEAF</span>');
     if(s.pep.length)badges.push('<span class="dd2-badge pep">&#9888; PEP</span>');
@@ -1732,6 +1758,7 @@ function dd2RenderSocios(lista){
       ${linhaBase('CNEP',s.cnep,x=>`<li>${escapeHtml(x.sancionado?.nome||x.pessoa?.nome)||'—'} — ${escapeHtml(x.tipoSancao?.descricaoResumida)||'sanção'} (${escapeHtml(x.orgaoSancionador?.nome)||'—'})</li>`)}
       ${linhaBase('CEAF (punição disciplinar)',s.ceaf,x=>`<li>${escapeHtml(x.punicao?.nomePunido||x.nomePunido)||'—'} — ${escapeHtml(x.tipoPunicao?.descricao)||'punição'} (${escapeHtml(x.orgaoLotacao?.nome)||'—'})</li>`)}
       ${linhaBase('TCU — inidôneos',s.tcu,x=>`<li>${escapeHtml(x.nome)||'—'} ${x.cpf_cnpj?'('+escapeHtml(x.cpf_cnpj)+')':''} — processo ${escapeHtml(x.processo)||'—'}${x.data_final?', vigente até '+escapeHtml(String(x.data_final).slice(0,10)):''}</li>`)}
+      ${linhaBase('Lista Suja do trabalho escravo (MTE)'+((s.listasuja||[]).some(x=>x._match==='nome')?' — indício por nome, confirmar o CPF':''),s.listasuja||[],x=>`<li>${escapeHtml(x.nome)||'—'} (${escapeHtml(x.doc)}) — ${escapeHtml(x.estab)||'—'}${x.inclusao?', incluído em '+escapeHtml(x.inclusao):''}${x._match==='nome+cpf'?' <b>— CPF confere com o QSA</b>':''}</li>`)}
       ${linhaBase('Sanções internacionais (indício — confirmar na fonte)',s.intl,x=>`<li>${escapeHtml((x.names||[]).join(', '))||'—'}${x.source?' — '+escapeHtml(String(x.source).toUpperCase()):''}</li>`)}
       ${linhaBase('Comunicações processuais (DJEN) em que o sócio aparece',s.judicial||[],p=>`<li>${escapeHtml(p.tipoComunicacao)||'Comunicação'} — ${escapeHtml(p.nomeClasse||p.numeroprocessocommascara)||'processo'} <span style="color:#94a3b8;font-size:.75rem">(${escapeHtml(p.siglaTribunal)||'—'}, ${escapeHtml(p.data_disponibilizacao)||'—'})</span></li>`)}
       ${linhaBase('Menções em diários oficiais (DOU + municipais)',s.diarios||[],d=>`<li>${d.url?`<a href="${escapeHtml(d.url)}" target="_blank" style="color:#0f2d4a">${escapeHtml(d.titulo)||'—'}</a>`:escapeHtml(d.titulo)||'—'} <span style="color:#94a3b8;font-size:.75rem">(${escapeHtml(d.local)||''}, ${escapeHtml(d.data)||''})</span>${(d.trechos&&d.trechos[0])?`<div style="color:#64748b;font-size:.76rem;margin-top:2px">"…${escapeHtml(d.trechos[0].slice(0,220))}…"</div>`:''}</li>`)}
@@ -1767,7 +1794,7 @@ function dd2RenderSocios(lista){
   }).join('');
   const extras=(lista.length<(dd2CadastralData?.socios||[]).length)?`<p style="font-size:.75rem;color:#94a3b8;margin-top:8px">Investigação automática limitada aos ${DD2_SOCIOS_MAX} primeiros sócios do QSA — os demais aparecem nos links manuais da seção Judicial.</p>`:'';
   el.innerHTML=`
-    <p style="font-size:.78rem;color:#64748b;margin-bottom:10px">Cada sócio do QSA é verificado individualmente em: <strong>PEP</strong>, <strong>CEIS</strong>, <strong>CNEP</strong>, <strong>CEAF</strong>, <strong>inidôneos do TCU</strong>, <strong>sanções internacionais</strong>, <strong>processos (DJEN)</strong>, <strong>diários oficiais (DOU + municipais)</strong>, <strong>mídia negativa</strong> e <strong>outras empresas em que também é sócio/administrador</strong> (útil pra achar conflito de interesse ou empresa relacionada não declarada). Clique num sócio pra ver o detalhe. Buscas por nome podem trazer homônimos — trate como indício e confirme pelo CPF na fonte antes de decidir.</p>
+    <p style="font-size:.78rem;color:#64748b;margin-bottom:10px">Cada sócio do QSA é verificado individualmente em: <strong>PEP</strong>, <strong>CEIS</strong>, <strong>CNEP</strong>, <strong>CEAF</strong>, <strong>inidôneos do TCU</strong>, <strong>Lista Suja do trabalho escravo (MTE)</strong>, <strong>sanções internacionais</strong>, <strong>processos (DJEN)</strong>, <strong>diários oficiais (DOU + municipais)</strong>, <strong>mídia negativa</strong> e <strong>outras empresas em que também é sócio/administrador</strong> (útil pra achar conflito de interesse ou empresa relacionada não declarada). Clique num sócio pra ver o detalhe. Buscas por nome podem trazer homônimos — trate como indício e confirme pelo CPF na fonte antes de decidir.</p>
     ${blocos}${extras}`;
 }
 
@@ -2003,6 +2030,11 @@ function dd2RenderScore(){
     soma(vigente?40:22,`TCU — declarada inidônea${vigente?' (vigente)':' (encerrada)'}`);
     critico=true;motivosCriticos.push('Declarada inidônea pelo TCU — proibida de licitar com a Administração Federal');
   });
+  (dd2SancoesData?.listasuja||[]).forEach(t=>{
+    const exato=t._match!=='raiz';
+    soma(exato?45:30,exato?'Lista Suja do trabalho escravo (MTE)':'Lista Suja — outro estabelecimento da mesma raiz de CNPJ');
+    critico=true;motivosCriticos.push(exato?'Consta na Lista Suja do trabalho escravo (MTE)':'Empresa com a mesma raiz de CNPJ consta na Lista Suja do trabalho escravo (MTE)');
+  });
   (dd2SancoesData?.internacional||[]).forEach(()=>{
     soma(45,'Lista internacional (OFAC/ONU/UE)');
     critico=true;motivosCriticos.push('Sanção internacional (OFAC/ONU/UE) — risco crítico de compliance');
@@ -2013,15 +2045,15 @@ function dd2RenderScore(){
   // ── Sócios — apontamentos individuais sobem o risco da empresa ──
   let sociosSancao=0,sociosIntl=0,sociosCeaf=0,sociosPep=0,sociosMidia=0;
   dd2SociosData.forEach(s=>{
-    if(s.ceis.length||s.cnep.length||s.tcu.length)sociosSancao++;
+    if(s.ceis.length||s.cnep.length||s.tcu.length||s.listasuja?.length)sociosSancao++;
     if(s.intl.length)sociosIntl++;
     if(s.ceaf.length)sociosCeaf++;
     if(s.pep.length)sociosPep++;
     if(s.midia.length)sociosMidia++;
   });
   if(sociosSancao>0){
-    soma(Math.min(40,sociosSancao*25),`${sociosSancao} sócio(s) com sanção formal (CEIS/CNEP/TCU)`);
-    critico=true;motivosCriticos.push('Sócio com sanção formal (CEIS/CNEP/TCU) — confirmar pelo CPF na fonte');
+    soma(Math.min(40,sociosSancao*25),`${sociosSancao} sócio(s) com sanção formal (CEIS/CNEP/TCU/Lista Suja)`);
+    critico=true;motivosCriticos.push('Sócio com sanção formal (CEIS/CNEP/TCU/Lista Suja) — confirmar pelo CPF na fonte');
   }
   if(sociosIntl>0){
     soma(Math.min(40,sociosIntl*30),`${sociosIntl} sócio(s) em lista internacional de sanções`);
@@ -2289,7 +2321,7 @@ async function dd2RadarVerificar(id){
     const chamar=(rota,params)=>dd2Chamar(rota,params,12000);
     const enc=encodeURIComponent(nome);
 
-    const [djenR,diariosR,pepR,ceisR,cnepR,tcuR,intlR,midiaR,cadR]=await Promise.allSettled([
+    const [djenR,diariosR,pepR,ceisR,cnepR,tcuR,intlR,midiaR,cadR,lsR]=await Promise.allSettled([
       dd2BuscarTodosProcessosDJEN(nome,doc,tipo,[]),
       dd2BuscarDiarios(nome,doc,tipo,''),
       dd2FetchPep(nome,tipo==='cpf'?doc:''),
@@ -2299,6 +2331,7 @@ async function dd2RadarVerificar(id){
       dd2FetchSanctionsNetwork(nome).then(h=>dd2FiltrarRuidoSancoesIntl(h,nome)),
       dd2BuscarMidiaNegativa(nome,docFmt,''),
       (tipo==='cnpj'&&doc)?dd2BuscarCNPJ(doc):Promise.resolve(null),
+      lsCarregar().then(l=>doc?lsPorDocumento(l,doc):lsPorNome(l,nome,'')),
     ]);
 
     const anterior=item.snapshot||{};
@@ -2318,6 +2351,7 @@ async function dd2RadarVerificar(id){
     const ceisKeys=fonte('CEIS',ceisR,v=>v.map(x=>(x.sancionado?.nome||x.pessoa?.nome||'')+'|'+(x.tipoSancao?.descricaoResumida||'')));
     const cnepKeys=fonte('CNEP',cnepR,v=>v.map(x=>(x.sancionado?.nome||x.pessoa?.nome||'')+'|'+(x.tipoSancao?.descricaoResumida||'')));
     const tcuKeys=fonte('TCU',tcuR,v=>v.map(x=>x.processo||x.nome));
+    const lsKeys=fonte('Lista Suja (MTE)',lsR,v=>v.map(x=>x.docNum+'|'+(x.inclusao||'')));
     const intlKeys=fonte('Sanções internacionais',intlR,v=>v.map(x=>(x.names||[]).join(',')+'|'+(x.source||'')));
     const midiaKeys=fonte('Mídia negativa',midiaR,v=>v.map(x=>x.link));
     let situacao,sociosNomes;
@@ -2338,6 +2372,9 @@ async function dd2RadarVerificar(id){
     const dCeis=diffCount(ceisKeys,anterior.ceisKeys);
     const dCnep=diffCount(cnepKeys,anterior.cnepKeys);
     const dTcu=diffCount(tcuKeys,anterior.tcuKeys);
+    // Lista Suja: aqui não basta "novidade" — se o fornecedor JÁ está na
+    // lista na 1ª verificação, isso também tem de aparecer.
+    const dLs=(lsKeys===undefined)?0:(anterior.lsKeys?diffCount(lsKeys,anterior.lsKeys):lsKeys.length);
     const dIntl=diffCount(intlKeys,anterior.intlKeys);
     const dMidia=diffCount(midiaKeys,anterior.midiaKeys);
     // Comparação normalizada (maiúsculas/minúsculas) — BrasilAPI, ReceitaWS e
@@ -2349,7 +2386,7 @@ async function dd2RadarVerificar(id){
     const socioMudou=!!(anterior.sociosNomes&&sociosNomes&&JSON.stringify(anterior.sociosNomes)!==JSON.stringify(sociosNomes));
 
     const primeiraVez=!item.snapshot;
-    const totalNovidades=dJudicial+dDiarios+dPep+dCeis+dCnep+dTcu+dIntl+dMidia+(situacaoMudou?1:0)+(socioMudou?1:0);
+    const totalNovidades=dJudicial+dDiarios+dPep+dCeis+dCnep+dTcu+dLs+dIntl+dMidia+(situacaoMudou?1:0)+(socioMudou?1:0);
 
     const partes=[];
     if(dJudicial)partes.push(`&#9878; ${dJudicial} novo(s) processo(s)/comunicação(ões) no DJEN`);
@@ -2358,6 +2395,7 @@ async function dd2RadarVerificar(id){
     if(dCeis)partes.push(`&#128171; ${dCeis} nova(s) sanção(ões) CEIS`);
     if(dCnep)partes.push(`&#128171; ${dCnep} nova(s) sanção(ões) CNEP`);
     if(dTcu)partes.push(`&#9888;&#65039; ${dTcu} novo(s) registro(s) TCU inidôneos`);
+    if(dLs)partes.push(`&#9940; ${dLs} registro(s) na Lista Suja do trabalho escravo (MTE)`);
     if(dIntl)partes.push(`&#127760; ${dIntl} nova(s) sanção(ões) internacional(is)`);
     if(dMidia)partes.push(`&#128240; ${dMidia} nova(s) notícia(s) negativa(s)`);
     if(situacaoMudou)partes.push(`&#127970; Situação cadastral mudou: "${escapeHtml(anterior.situacao)}" &#8594; "${escapeHtml(situacao)}"`);
@@ -2370,6 +2408,7 @@ async function dd2RadarVerificar(id){
       ceisKeys: ceisKeys!==undefined?ceisKeys:anterior.ceisKeys,
       cnepKeys: cnepKeys!==undefined?cnepKeys:anterior.cnepKeys,
       tcuKeys: tcuKeys!==undefined?tcuKeys:anterior.tcuKeys,
+      lsKeys: lsKeys!==undefined?lsKeys:anterior.lsKeys,
       intlKeys: intlKeys!==undefined?intlKeys:anterior.intlKeys,
       midiaKeys: midiaKeys!==undefined?midiaKeys:anterior.midiaKeys,
       situacao: situacao!==undefined?situacao:anterior.situacao,
